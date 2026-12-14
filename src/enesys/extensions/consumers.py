@@ -157,13 +157,15 @@ TCL_2026 = TaxesChargesLevies2026(
 #
 # Der Marktaufschlag ist KEINE direkt extern beobachtbare Größe, sondern
 # kalibriert: Differenz zwischen Modell-Forward-Cost und realem Marktpreis.
-# Default 4,4 ct/kWh ergibt sich aus: WEITER-SO Brutto = BDEW-Realwert 37,0 ct.
-# Wenn sich der BDEW-Realwert ändert, muss der Marktaufschlag neu kalibriert
-# werden. Die Kalibrierungs-Logik: setze marktaufschlag so, dass
-#   (16.25 - 7.0 + 9.3 + marktaufschlag + 1.5 + 2.05 + 1.80 + 2.84) * 1.19 = 37.0
-# → marktaufschlag = 4.4 (gerundet).
+# Default 3,6 ct/kWh ergibt sich aus: WEITER-SO Brutto = BDEW-Realwert 37,0 ct.
+# Wenn sich der BDEW-Realwert oder das WEITER-SO-30-J-Mittel ändert, muss der
+# Marktaufschlag neu kalibriert werden (Reverse-Formel:
+# `consumer_bridge.calibrated_market_surcharge()`). Die Kalibrierungs-Logik:
+# setze marktaufschlag so, dass mit dem WEITER-SO-30-J-Mittel (16,97 ct) gilt
+#   (16.97 - 7.0 + 9.3 + marktaufschlag + 1.5 + 2.05 + 1.80 + 2.84) * 1.19 = 37.0
+# → marktaufschlag = 3.6 (gerundet).
 
-MARKET_SURCHARGE_CALIBRATED = 4.4  # ct/kWh, kalibriert auf WEITER-SO heute = 37,0  [CALIBRATED: BDEW-Strompreisanalyse Mai 2026, Endkundenpreis 37,0 ct = Modellforward + Marktaufschlag, siehe Logik oben]
+MARKET_SURCHARGE_CALIBRATED = 3.6  # ct/kWh, kalibriert auf WEITER-SO heute = 37,0  [CALIBRATED: BDEW-Strompreisanalyse Mai 2026, Endkundenpreis 37,0 ct = Modellforward + Marktaufschlag, siehe Logik oben]
 
 
 # ===========================================================================

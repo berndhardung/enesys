@@ -82,9 +82,9 @@ cannot decide the question.
 
 The recommendation (EE-GAS) follows from **min-max-regret across the
 four camps**, not from a point-estimate dominance: picking KKW-policy
-in an EE-optimistic world incurs roughly twice the cost penalty as
-picking EE-policy in a nuclear-optimistic world (EE-Lager-Reue ~775 Mrd
-> KKW-Lager-Reue ~368 Mrd → EE-GAS minimax-regret-optimal). The
+in an EE-optimistic world incurs roughly two and a half times the cost
+penalty as picking EE-policy in a nuclear-optimistic world (EE-Lager-Reue
+~634 Mrd > KKW-Lager-Reue ~250 Mrd → EE-GAS minimax-regret-optimal). The
 asymmetry comes from two structural facts, not from biased parameters:
 
 1. **Spread asymmetry.** EE-optimistic camps widen the EE↔KKW cost gap

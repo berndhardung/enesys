@@ -15,6 +15,8 @@ Alias :func:`baseline_all_paths` ruft den Rolling-30-J-Mittelwert ab
 
 from __future__ import annotations
 
+import threading
+
 from enesys.core.path_model import _PATH_ORDER, PATH_LABEL, compute_path
 from enesys.core.rolling_lcoe import rolling_all_paths
 
@@ -209,7 +211,10 @@ def tornado_path_analysis(
 
 # Prozess-weiter Memo-Cache für monte_carlo_all_paths (deterministisch je
 # Argument-Tupel). Read-only-Ergebnisse; FIFO-begrenzt auf 64 Einträge.
+# Lock nur um die Eviction/Insertion: Streamlit-Sessions laufen in eigenen
+# Threads, und len/iter/pop auf dem Dict ist nicht atomar.
 _MC_ALL_PATHS_CACHE: dict[tuple, dict] = {}
+_MC_ALL_PATHS_CACHE_LOCK = threading.Lock()
 
 
 def monte_carlo_all_paths(
@@ -376,9 +381,10 @@ def monte_carlo_all_paths(
     }
 
     # Crude FIFO-Begrenzung: bei Überlauf den ältesten Eintrag verwerfen.
-    if len(_MC_ALL_PATHS_CACHE) >= 64:
-        _MC_ALL_PATHS_CACHE.pop(next(iter(_MC_ALL_PATHS_CACHE)))
-    _MC_ALL_PATHS_CACHE[cache_key] = result
+    with _MC_ALL_PATHS_CACHE_LOCK:
+        if len(_MC_ALL_PATHS_CACHE) >= 64:
+            _MC_ALL_PATHS_CACHE.pop(next(iter(_MC_ALL_PATHS_CACHE)))
+        _MC_ALL_PATHS_CACHE[cache_key] = result
     return result
 
 

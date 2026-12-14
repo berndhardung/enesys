@@ -97,9 +97,25 @@ def _round_ets(pid: str) -> str:
 # ---------------------------------------------------------------------------
 
 
-def _ee_sockel() -> list[Measure]:
-    """Gemeinsamer EE-Sockel — alle aktiven Pfade, KKW erbt ihn."""
-    return [
+def h2_twh_snapshot(pid: str) -> tuple[float, float]:
+    """Wasserstoff für Strom im Zieljahr 2045: (Inland, Import) in TWh."""
+    r = compute_path(pid, [_SNAPSHOT_YEAR], camp=_CAMP)[0]
+    return r.fuel_used.get("h2_inland", 0.0), r.fuel_used.get("h2_import", 0.0)
+
+
+def _round_h2(pid: str) -> str:
+    inland, importe = h2_twh_snapshot(pid)
+    return f"~{int(inland + 0.5)} TWh + ~{int(importe + 0.5)} TWh (2045)"
+
+
+def _ee_sockel(pid: str) -> list[Measure]:
+    """Gemeinsamer EE-Sockel — alle aktiven Pfade, KKW erbt ihn.
+
+    Der Backup-Teil unterscheidet sich: H2-Pfade brauchen Wasserstoff und
+    seine Infrastruktur, Gas-Pfade bauen wasserstofffähige Gaskraftwerke als
+    Versicherung (``gas_h2ready``, im Normalbetrieb mit Erdgas/LNG).
+    """
+    sockel = [
         Measure(
             "EE & Netze ausbauen — Zubau über 17 GW/a (Ziel 22), Netz-Realisierungsgrad über 0,65",
             "P",
@@ -114,11 +130,31 @@ def _ee_sockel() -> list[Measure]:
             "rate",
             "AGORA-2045",
         ),
+    ]
+    if pid.endswith("_h2"):
+        return sockel + [
+            Measure(
+                "Wasserstoff beschaffen — Elektrolyse im Inland plus Import, nur für Strom",
+                "P",
+                "H",
+                "rate",
+                "BMWK-H2-STRATEGIE-2023",
+                wert=_round_h2(pid),
+            ),
+            Measure(
+                "Wasserstoffnetz und Speicher bauen, damit der Wasserstoff im Winter da ist",
+                "P",
+                "K",
+                "voraussetzung",
+                "BNETZA-H2-KERNNETZ-2024",
+            ),
+        ]
+    return sockel + [
         Measure(
-            "H2-Hochlauf entscheiden (Speicher/Backup)",
+            "Neue Gaskraftwerke wasserstofffähig bauen (Versicherung)",
             "P",
-            "H",
-            "rate",
+            "K",
+            "voraussetzung",
             "BMWK-H2-STRATEGIE-2023",
         ),
     ]
@@ -127,6 +163,13 @@ def _ee_sockel() -> list[Measure]:
 def _kkw_zusatz() -> list[Measure]:
     """KKW-Zusatz — zusätzlich zum EE-Sockel."""
     return [
+        Measure(
+            "Atomgesetz ändern — Neubauverbot aufheben (§ 7 Abs. 1 Satz 2 AtG)",
+            "P",
+            "K",
+            "binaer",
+            "ATG-7",
+        ),
         Measure(
             "Bau & Finanzierung sichern — Realisierungsgrad 0,40 und einen "
             "verteidigbaren WACC, der nur über RAB/CfD/Bürgschaft kommt "
@@ -150,8 +193,8 @@ def _fossil_block(pid: str, max_deficit_gw: float) -> list[Measure]:
     """Referenzpfade WEITER-SO / BESTAND — echte, bezifferte Folgen."""
     measures = [
         Measure(
-            "Verzicht auf flächendeckende Elektrifizierung einplanen — "
-            "die Strommengen bleiben ungedeckt",
+            "Rechnen Sie nicht mit flächendeckender Elektrifizierung — "
+            "für Wärmepumpe und E-Auto fehlen in diesem Pfad die Strommengen",
             "V",
             "H",
             "folge",
@@ -211,9 +254,9 @@ def path_measures(pid: str, *, max_deficit_gw: float = 0.0) -> list[Measure]:
     Nur für die WEITER-SO-Abschaltlast-Zeile relevant.
     """
     if pid in _EE_SOCKEL_PATHS:
-        return _ee_sockel()
+        return _ee_sockel(pid)
     if pid in _KKW_PATHS:
-        return _ee_sockel() + _kkw_zusatz()
+        return _ee_sockel(pid) + _kkw_zusatz()
     if pid in _FOSSIL_PATHS:
         return _fossil_block(pid, max_deficit_gw)
     raise ValueError(f"Unbekannte Politik: {pid!r}")

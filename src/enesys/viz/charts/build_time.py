@@ -26,14 +26,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.figure import Figure
 
 from enesys.viz.charts._helpers import (
     Variant,
     add_oss_footer,
     dpi_for_variant,
     figsize_for_variant,
+    make_figure,
 )
 from enesys.viz.charts.labels import label as _label
 from enesys.viz.matplotlib_style import (
@@ -137,7 +138,7 @@ def render_build_time_empirics(
     brand: BrandConfig | None = None,
     return_fig: bool = False,
     lang: str = "de",
-) -> plt.Figure | None:
+) -> Figure | None:
     """Rendert das KKW-Frist-Empirie-Chart.
 
     Pro Project zwei gestapelte Balken (Plan + Real). Jeder Balken
@@ -149,7 +150,8 @@ def render_build_time_empirics(
     """
     apply_mobile_style() if variant == "mobile" else apply_print_style()
 
-    fig, ax = plt.subplots(figsize=figsize_for_variant(variant, STD_FIGSIZE_WIDE))
+    fig = make_figure(figsize_for_variant(variant, STD_FIGSIZE_WIDE))
+    ax = fig.subplots()
 
     projekte = data.projekte
     n = len(projekte)
@@ -259,10 +261,10 @@ def render_build_time_empirics(
 
         add_brand_footer(fig, brand)
 
-    plt.tight_layout()
+    fig.tight_layout()
     if variant == "standalone" and title:
-        plt.subplots_adjust(top=0.90)
-    plt.subplots_adjust(bottom=0.18)
+        fig.subplots_adjust(top=0.90)
+    fig.subplots_adjust(bottom=0.18)
 
     # Fußnote erklärt den ``*``-Marker an noch nicht in Betrieb genommenen
     # Projekten (siehe Bar-Labels oben). Nur rendern, wenn mindestens ein
@@ -294,5 +296,4 @@ def render_build_time_empirics(
         if out_path.suffix.lower() != ".png":
             out_path = out_path.with_suffix(".png")
         fig.savefig(out_path, dpi=dpi, bbox_inches="tight")
-    plt.close(fig)
     return None

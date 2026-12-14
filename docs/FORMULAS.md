@@ -306,9 +306,10 @@ End price EE-H2 = 9.00 + 0.84 + 7.0 + 0.36 + 5.0 + 0.11 - 0.08
 Note: The Forward-Cost variant (without taxes) sits at
 0.40 × 6.0 + … + 0.08 × 32.0 + storage + grid + CO₂ + stability − flex_discount
 = 17.23 ct/kWh in this single-year example. Over the 30-year mean the
-model yields 17.26 ct/kWh for EE-H2 (`neutral_default` camp) — the
-difference comes from learning curves (PV LCOE drops from 6.0 to 4.0 ct,
-H₂ LCOE from 45 to 20 ct by 2050) and from the demand-weighted average.
+model yields 17.70 ct/kWh for EE-H2 (`neutral_default` camp) — the
+difference comes from the time path (learning curves such as PV LCOE
+6.0 → 4.0 ct and H₂ LCOE 45 → 20 ct by 2050, against the H₂ ramp-up and
+the bridge-phase backup) and from the demand-weighted average.
 
 **Code:** `compute_path()` in `path_model.py`
 
@@ -475,21 +476,21 @@ CO₂_cumulative_total = Σ (r.co2_mt + r.co2_external_mt_per_year) over all yea
 
 | Path | Electricity | External | Total | vs BESTAND |
 |---|---|---|---|---|
-| EE-H2 | 1,677 | 1,012 | **2,689 Mt** | −2,181 Mt (−45 %) |
-| EE-GAS | 1,926 | 1,012 | **2,937 Mt** | −1,933 Mt (−40 %) |
-| KKW-H2 | 2,011 | 1,012 | **3,022 Mt** | −1,848 Mt |
-| KKW-GAS | 2,300 | 1,012 | **3,312 Mt** | −1,558 Mt |
-| WEITER-SO | 1,966 | 2,466 | **4,432 Mt** | −438 Mt (status quo without a decision) |
-| BESTAND | 2,292 | 2,578 | **4,870 Mt** | baseline |
+| EE-H2 | 1,660 | 1,012 | **2,672 Mt** | −2,168 Mt (−45 %) |
+| EE-GAS | 1,877 | 1,012 | **2,888 Mt** | −1,952 Mt (−40 %) |
+| KKW-H2 | 1,992 | 1,012 | **3,004 Mt** | −1,836 Mt |
+| KKW-GAS | 2,209 | 1,012 | **3,221 Mt** | −1,619 Mt |
+| WEITER-SO | 1,851 | 2,466 | **4,318 Mt** | −522 Mt (status quo without a decision) |
+| BESTAND | 2,262 | 2,578 | **4,840 Mt** | baseline |
 
 The comparison anchor is BESTAND because BESTAND is the politically
 seriously-defended status-quo path; WEITER-SO is the status-quo
 extrapolation without a decision — what happens if nothing is chosen
 — and not a program.
 
-KKW-GAS − EE-GAS difference (electricity sector): +374 Mt to the
-disadvantage of KKW-GAS, of which ~265 Mt arise in the bridge phase
-2026–2046 (bridge share ~71 %). See
+KKW-GAS − EE-GAS difference (electricity sector): +332 Mt to the
+disadvantage of KKW-GAS, of which ~266 Mt arise in the bridge phase
+2026–2046 (bridge share ~80 %). See
 `BRIDGE_MEHREMISSIONEN_KKW_VS_EE_MT` and
 `TOTAL_MEHREMISSIONEN_KKW_VS_EE_MT` in `core/path_sensitivity.py`. The
 bridge phase structurally carries most of the KKW CO₂ asymmetry: nuclear
@@ -499,9 +500,9 @@ gas supplies the KKW path.
 **Steady state 2055-2085 (30 years of maturity, system boundary):**
 In the maturity phase the sector coupling in the EE/KKW paths is
 complete → external CO₂ ≈ 0; in WEITER-SO/BESTAND heating and mobility
-stay fossil. The path spread opens up: EE-H2 1,076 / KKW-H2 1,089 /
-KKW-GAS 1,146 / EE-GAS 1,393 vs WEITER-SO 3,211 / BESTAND 3,788 Mt.
-**EE-GAS saves 2,395 Mt (63 %) vs BESTAND** in steady state — against
+stay fossil. The path spread opens up: KKW-H2 1,093 / EE-H2 1,169 /
+EE-GAS 1,172 / KKW-GAS 1,173 vs WEITER-SO 3,319 / BESTAND 3,612 Mt.
+**EE-GAS saves 2,440 Mt (68 %) vs BESTAND** in steady state — against
 the serious political counter-path the climate story opens up with
 time, it does not weaken. Methodological caveat: the steady-state table
 holds sector-coupling depth constant at the 2055 level; any further

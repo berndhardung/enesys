@@ -51,6 +51,13 @@ Konvention:
 # Für Pro-Atom-Parameter (z.B. nuclear_lcoe) ist atom_optimistic der niedrigere.
 # ---------------------------------------------------------------------------
 
+# Verhältnis zur Pfadrechnung: ``compute_path(camp=…)`` liest die
+# Lagerwerte aus den Inventaren (``tech_inventory``, ``fuel.co2_price_year``,
+# ``realization_belief``), nicht aus dieser Tabelle. Diese Tabelle speist
+# Tornado, Monte-Carlo und die Quellentabellen. Wo beide dieselbe Größe in
+# derselben Einheit führen, müssen sie übereinstimmen oder die Abweichung ist
+# in ``tests/core/test_lagerwerte_konsistenz.py`` begründet. Die LCOE-Felder
+# (ct/kWh) haben kein Gegenstück in den Inventaren (dort €/kW).
 CAMP_RANGES = {
     # --- Erzeugungskosten (ct/kWh) ----------------------------------------
     # bestand_optimistic ist der vierte Lager-Wert für die Bestands-Lager-
@@ -464,8 +471,9 @@ CAMP_RANGES = {
         # Aufschlag im Snapshot-Modell — Mechanik-Asymmetrie zu
         # nep_realisierung_grad ist methodisch begründet).
         # Bandbreite empirisch verteidigbar:
-        #  - 1,00 (atom_optimistic): KKW-Lager-Optimum, Plan-Bauzeit
-        #    erfüllt mit FOAK-Lernkurven-Kompensation.
+        #  - 0,78 (atom_optimistic): KKW-Lager-Optimum auf dem Niveau des
+        #    EDF-EPR2-Serienplans (9 statt 7 Jahre Bauzeit, erstes Werk 2038;
+        #    vorher 1,00 = Plan-Bauzeit erfüllt, schneller als EDF selbst).
         #  - 0,40 (neutral_default): Empirisch-Mittel der westlichen
         #    FOAK-Reaktoren mit moderater Lernkurven-Korrektur (OL3 18 J,
         #    Flam 17 J, Hinkley 13+J Plan, Vogtle 14-15 J).
@@ -481,10 +489,10 @@ CAMP_RANGES = {
         # via sqrt-symmetrischer Aufteilung auf Bauzeit + Zielkapa.
         "neutral_default": 0.40,
         "ee_optimistic": 0.20,
-        "atom_optimistic": 1.00,
+        "atom_optimistic": 0.78,
         "bestand_optimistic": 0.40,
         "weiterso_optimistic": 0.40,  # kein Neubau, Platzhalter
-        "source_tag": "WNA-2025, OECD-NEA-REDCOST-2020",
+        "source_tag": "WNA-2025, OECD-NEA-REDCOST-2020, EDF-EPR2-PLAN-2023",
         "verteilung": "normal",
         "label": "KKW-Realisierungsgrad",
     },

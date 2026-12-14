@@ -5,7 +5,7 @@ Forward Cost (volkswirtschaftliche Sicht): LCOE-Vollkosten neuer Anlagen,
 
 Verbraucher-Sicht (Stromrechnung): Forward Cost mit zwei Brücken-Komponenten:
 - Netz-heute (BDEW Mai 2026: 9,3 ct/kWh) ersetzt Modell-Netz 7,0
-- Marktaufschlag (4,4 ct/kWh, kalibriert auf WEITER-SO heute = 37,0 ct)
+- Marktaufschlag (3,6 ct/kWh, kalibriert auf WEITER-SO heute = 37,0 ct)
 
 Die Brücke ist methodisch sauber getrennt: der Forward Cost bleibt
 unverändert (alle 197 bestehenden Tests grün), die Verbraucher-Sicht
@@ -33,11 +33,11 @@ from enesys.extensions.consumer_bridge import (
 # 30-Jahres-Mittel 2026-2055, neutral_default-Lager). Aus compute_path
 # reproduzierbar; bei Modell-Updates über tools/render_book_values.py
 # oder manuell aus dem Test-Output nachziehen.
-FC_WS = 16.92  # WEITER-SO
-FC_EG = 16.56  # EE-GAS (günstigster Pfad im 30y-Mittel)
-FC_EH = 17.17  # EE-H2
-FC_KG = 17.31  # KKW-GAS
-FC_KH = 17.68  # KKW-H2 (teuerster Pfad)
+FC_WS = 16.97  # WEITER-SO
+FC_EG = 16.79  # EE-GAS (günstigster Pfad im 30y-Mittel)
+FC_EH = 17.26  # EE-H2
+FC_KG = 17.57  # KKW-GAS
+FC_KH = 17.82  # KKW-H2 (teuerster Pfad)
 
 
 # Default-Slider-Werte
@@ -47,7 +47,7 @@ DEFAULT_CONCESSION = 1.80
 DEFAULT_LEVIES = 2.84  # BDEW-genau, Mai 2026
 DEFAULT_VAT = 19.0
 DEFAULT_GRID_TODAY = 9.3
-DEFAULT_MARKET_SURCHARGE = 4.4
+DEFAULT_MARKET_SURCHARGE = 3.6
 
 # Realwert BDEW Mai 2026 (Haushalt, 3.500 kWh/Jahr brutto)
 BDEW_HEUTE_HAUSHALT_BRUTTO = 37.0

@@ -494,9 +494,23 @@ FUEL_INVENTORY["h2_import"] = FuelEntry(
 # === Bio-Strom (Brennstoff) ===============================================
 
 
+# Wirkungsgrad der Bio-Kraftwerke, gleich TECH_INVENTORY["bio"].efficiency_el
+# (Test sichert die Gleichheit). Rechnet die als Strom angegebenen Mengen
+# unten in Brennstoff um.
+_BIO_STROM_WIRKUNGSGRAD = 0.30  # [MODEL: = TECH_INVENTORY["bio"].efficiency_el]
+
+
 def _bio_strom_dauer_max(_year: int, camp: str) -> float:
-    """Bio-Strom-Brennstoff-Verfügbarkeit. UBA-Bio-Potenzial-Studie 2030
-    sieht ~80 TWh/a für Strom-Verwendung als Obergrenze.
+    """Bio-Strom-Brennstoff-Verfügbarkeit in TWh Brennstoff (thermisch).
+
+    Die Lager-Werte sind TWh **Strom**, wie die Quellen sie angeben, und
+    werden mit dem Wirkungsgrad in Brennstoff umgerechnet (50 TWh Strom ≈
+    167 TWh Brennstoff). Der Dispatch liest jede Brennstoffgrenze thermisch.
+    Abgleich: Bestand 10 GW × 4.500 h = 45 TWh Strom; Ist 2025 40,4 TWh
+    Strom aus Biomasse [SRC: AGEB-2026].
+
+    UBA-Bio-Potenzial-Studie 2030 sieht ~80 TWh/a für Strom-Verwendung
+    als Obergrenze.
 
     [SRC: UBA-2022 »Biomassepotenziale in Deutschland« (Tabelle 5.1
     nennt Stromverwendungs-Obergrenze ~80 TWh/a aus nachhaltigen
@@ -511,7 +525,7 @@ def _bio_strom_dauer_max(_year: int, camp: str) -> float:
         "atom_optimistic": 40.0,
         "bestand_optimistic": 50.0,
     }
-    return camp_values.get(camp, 50.0)
+    return camp_values.get(camp, 50.0) / _BIO_STROM_WIRKUNGSGRAD
 
 
 def _bio_strom_boost_max(year: int, camp: str) -> float:
@@ -521,8 +535,9 @@ def _bio_strom_boost_max(year: int, camp: str) -> float:
 
 
 def _bio_strom_preis(_year: int, camp: str) -> float:
-    """Bio-Brennstoff-Preis. Mittlere Werte aus FNR (Fachagentur
-    Nachwachsende Rohstoffe) Holz-/Stroh-Preise.
+    """Bio-Brennstoff-Preis abzüglich Wärmegutschrift (€/MWh Brennstoff).
+    Mittlere Werte aus FNR (Fachagentur Nachwachsende Rohstoffe)
+    Holz-/Stroh-Preise; die Gutschrift steht in ``_bio_waermegutschrift``.
 
     [SRC: FNR Brennstoff-Statistik 2024 (Hackschnitzel 30-35 €/MWh,
     Pellets 60-80 €/MWh, Stroh 20-30 €/MWh, Mischwerte für Bio-KWK
@@ -539,7 +554,32 @@ def _bio_strom_preis(_year: int, camp: str) -> float:
         "atom_optimistic": 110.0,
         "bestand_optimistic": 100.0,
     }
-    return camp_values.get(camp, 90.0)
+    return camp_values.get(camp, 90.0) - _bio_waermegutschrift(camp)
+
+
+def _bio_waermegutschrift(camp: str) -> float:
+    """Wärmegutschrift der Bio-KWK in €/MWh Brennstoff.
+
+    Bio-Anlagen laufen fast alle in Kraft-Wärme-Kopplung (Must-Run KWK in
+    der Einsatzreihenfolge). Ohne Gutschrift trüge der Strom den ganzen
+    Brennstoff; die Bio-Stromgestehungskosten lägen bei ~36 ct/kWh und
+    damit über der ISE-Spanne mit Wärmenutzung (Biogas 20,2-32,5 ct/kWh,
+    feste Biomasse 11,5-23,5 ct/kWh). Mit 25 €/MWh: ~28 ct/kWh.
+
+    [SRC: ISE-2024 Stromgestehungskosten Juli 2024 (Bioenergie mit
+    Wärmenutzung, Substrat 8,8 ct/kWh_th).]
+    [MODEL: Setzung neutral 25 €/MWh_th ≈ thermischer Nutzungsgrad 0,50 ×
+    genutzter Wärmeanteil 0,70 × Wärmewert 70 €/MWh_th (vermiedene
+    Gas-Wärme). Lager: ee_optimistic 40 (Wärmenetze ausgebaut),
+    atom_optimistic 15 (wenig Wärmenutzung), bestand_optimistic 25.]
+    """
+    camp_values = {
+        "neutral_default": 25.0,
+        "ee_optimistic": 40.0,
+        "atom_optimistic": 15.0,
+        "bestand_optimistic": 25.0,
+    }
+    return camp_values.get(camp, 25.0)
 
 
 FUEL_INVENTORY["bio_strom"] = FuelEntry(

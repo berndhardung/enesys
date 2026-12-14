@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -28,6 +29,7 @@ DecayCurve = Callable[[int], float]  # (year) -> verbleibende_gw
 AdditionsCallable = Callable[[int, str, str], float]  # (year, path, lager) -> gw
 CapexCallable = Callable[[int, str], float]  # (year, lager) -> eur_kw
 WaccCallable = Callable[[int, str], float]  # (year, lager) -> pct (z. B. 0.035)
+VlhCallable = Callable[[int], float]  # (year) -> Vollaststunden h/a
 
 
 @dataclass(frozen=True)
@@ -64,6 +66,15 @@ class TechEntry:
     η_el wird pro Tech gesetzt; ein einheitliches η_el = 1,0 würde
     fossile und KKW-Brennstoff- und CO2-Kosten um Faktor 1,5-3
     unterzeichnen (siehe Defaults in den TechEntry-Konstrukten)."""
+
+    vlh_bestand: VlhCallable | None = None
+    """Vollaststunden des Bestands (``decay_curve``), falls sie von
+    ``vlh_normal`` (Neuanlagen) abweichen.
+
+    ``None``: Bestand und Zubau laufen mit ``vlh_normal``. Sonst rechnet
+    ``max_dispatch_twh_per_year`` mit dem kapazitätsgewichteten Mittel aus
+    Bestand und Zubau. Genutzt für Wind, dessen heutige Flotte deutlich
+    weniger Volllaststunden erreicht als Neuanlagen."""
 
     is_storage: bool = False
     """Speicher-Tech-Marker.
@@ -259,7 +270,7 @@ class TechEntry:
         if mult is None:
             vlh = self.vlh_max_boost if self.vlh_max_boost is not None else self.vlh_normal
         else:
-            vlh = self.vlh_normal * mult
+            vlh = self._vlh_flotte(year, gw) * mult
 
         max_tech_twh = gw * vlh / 1000.0
 
@@ -281,6 +292,17 @@ class TechEntry:
             return min(max_tech_twh, max_fuel_twh)
 
         return max_tech_twh
+
+    def _vlh_flotte(self, year: int, gw: float) -> float:
+        """Kapazitätsgewichtete Vollaststunden aus Bestand und Zubau.
+
+        Ohne ``vlh_bestand`` gleich ``vlh_normal``. Der Bestand zählt mit
+        ``min(decay_curve(year), gw)`` GW.
+        """
+        if self.vlh_bestand is None or gw <= 0.0:
+            return self.vlh_normal
+        bestand_gw = min(self.decay_curve(year), gw)
+        return (bestand_gw * self.vlh_bestand(year) + (gw - bestand_gw) * self.vlh_normal) / gw
 
     def _apply_demand_cap(self, max_tech_twh: float, year: int, path_id: str, camp: str) -> float:
         """Demand-aware Cap für fluktuierende EE-Techs (PV/Wind).
@@ -727,6 +749,36 @@ _WIND_LAGER_MULT: dict[str, float] = {
 # pro Lager.
 
 
+# Vollaststunden des Wind-Bestands. Der Bestand erreicht heute deutlich
+# weniger als Neuanlagen (ISE-2024: an Land 2.200 h, auf See 4.200 h).
+# Ist 2024/2025 bezogen auf den Modell-Bestand (62 / 9 GW): an Land
+# ~1.700-1.850 h, auf See ~2.900 h. Repowering hebt den Bestand linear
+# über eine Anlagen-Lebensdauer (25 Jahre) auf Neuanlagen-Niveau.
+_WIND_BESTAND_ANLAUFJAHR = 2026  # [MODEL: Modell-Startjahr]
+_WIND_REPOWERING_JAHRE = 25  # [MODEL: = lifetime_years Wind]
+_WIND_ONSHORE_VLH_BESTAND_2026 = 1850.0  # [SRC: AGEB-2026 Wind an Land 2025 105,1 TWh netto; BDEW 2024 112,9 TWh; bezogen auf 62 GW, Mittel gerundet]
+_WIND_OFFSHORE_VLH_BESTAND_2026 = (
+    2900.0  # [SRC: AGEB-2026 Wind auf See 2025 26,1 TWh netto, bezogen auf 9 GW]
+)
+
+
+def _repowering_vlh(start_h: float, ziel_h: float, year: int) -> float:
+    """Linearer Übergang der Bestands-Vollaststunden auf Neuanlagen-Niveau."""
+    anteil = (year - _WIND_BESTAND_ANLAUFJAHR) / _WIND_REPOWERING_JAHRE
+    anteil = min(1.0, max(0.0, anteil))
+    return start_h + anteil * (ziel_h - start_h)
+
+
+def _wind_onshore_vlh_bestand(year: int) -> float:
+    """Bestands-VLH Wind an Land: 1.850 h (2026) → 2.200 h (2051)."""
+    return _repowering_vlh(_WIND_ONSHORE_VLH_BESTAND_2026, 2200.0, year)
+
+
+def _wind_offshore_vlh_bestand(year: int) -> float:
+    """Bestands-VLH Wind auf See: 2.900 h (2026) → 4.200 h (2051)."""
+    return _repowering_vlh(_WIND_OFFSHORE_VLH_BESTAND_2026, 4200.0, year)
+
+
 def _wind_onshore_auslauf_kurve(_year: int) -> float:
     """Wind-Onshore-Bestands-Auslauf. Konservative Annahme: Repowering
     hält den Bestand stabil.
@@ -845,15 +897,17 @@ def _wind_offshore_capex_eur_kw(_year: int, _camp: str) -> float:
 # Quellen-Bündel:
 #   - Bestand: AGEB-2024 Stromerzeugung Bio ≈ 50 TWh / 5.000 VLH → ~10 GW.
 #   - Mix-Anteil heute: 4-7 % (path_model.py — Bio-Mix-Konstanten).
-#   - LCOE heute pauschal 14,0 ct/kWh [SRC: ISE-2024].
+#   - LCOE mit Wärmenutzung: Biogas 20,2-32,5 ct/kWh, feste Biomasse
+#     11,5-23,5 ct/kWh, Substrat 8,8 ct/kWh_th [SRC: ISE-2024]. Modell
+#     ~28 ct/kWh bei 4.500 h inkl. Wärmegutschrift (FUEL_INVENTORY).
 #   - CAPEX/OPEX-Aufschlüsselung an ISE-2024-Detail-
 #     Tabellen rückgekoppelt: Biogas-BHKW-Mittelgröße CAPEX 2.300-3.500
-#     €/kW, OPEX 100-150 €/kW/a, Brennstoffkosten 50-70 €/MWh_el.
+#     €/kW, OPEX 100-150 €/kW/a.
 #     Modell-Werte 2.500 €/kW (unteres Drittel CAPEX-Range, Biogas-Klein-
 #     anlagen-fokussiert) + 80 €/kW/a (konservativ-niedrig wegen
 #     Standardisierung Biogas-BHKW) sind dadurch nachvollziehbar
-#     dokumentiert; LCOE-Konsistenz über Brennstoffkosten in
-#     FUEL_INVENTORY["bio_strom"].
+#     dokumentiert; LCOE-Konsistenz über Brennstoffpreis abzüglich
+#     Wärmegutschrift in FUEL_INVENTORY["bio_strom"].
 #   - VLH: Bio-KWK / Bio-Strom-Mittel ~4.500 h (UBA-Branchen-Statistik
 #     2024 Tabelle 23).
 #   - Boost-VLH: ~7.500 h (Bio kann unter Stress nahezu vollständig
@@ -932,8 +986,9 @@ TECH_INVENTORY["bio"] = TechEntry(
     source=(
         "AGEB-2024 Stromerzeugung Bio ≈ 50 TWh / 5.000 VLH → 10 GW Bestand. "
         "Mix-Anteil 4-7 % aus core.path_model Bio-Mix-Konstanten. "
-        "ISE-2024 Stromgestehungskosten Juli 2024 (LCOE 14,0 ct/kWh als "
-        "End-LCOE, CAPEX-Bandbreite 2.300-3.500 €/kW, OPEX 100-150 €/kW/a). "
+        "ISE-2024 Stromgestehungskosten Juli 2024 (LCOE mit Wärmenutzung "
+        "Biogas 20,2-32,5 ct/kWh, feste Biomasse 11,5-23,5 ct/kWh; "
+        "CAPEX-Bandbreite 2.300-3.500 €/kW, OPEX 100-150 €/kW/a). "
         "DBFZ-2023 Stromerzeugung aus Biomasse für Detail-Tabellen. "
         "UBA-2022 Biomassepotenziale für Zubau-Obergrenze. "
         "IRENA-2024 Renewable Cost Database für WACC-Bandbreite."
@@ -942,7 +997,7 @@ TECH_INVENTORY["bio"] = TechEntry(
         "Modell-Werte CAPEX 2.500 €/kW + OPEX 80 €/kW/a liegen am unteren "
         "Ende der ISE-2024-Bandbreite, weil Biogas-Klein-BHKW-fokussiert "
         "statt Holz-Heizkraftwerk; LCOE-Konsistenz "
-        "gegen ISE-End-LCOE 14 ct/kWh via Brennstoffkosten in "
+        "gegen die ISE-Spanne (~28 ct/kWh) via Brennstoffpreis minus Wärmegutschrift in "
         'FUEL_INVENTORY["bio_strom"]. '
         "Zubau-Obergrenzen (0,3 / 0,1 / 0,0 GW/a) aus UBA-2022 + BNetzA-"
         "MaStR-Historik 2018-2022 abgeleitet. "
@@ -1149,8 +1204,17 @@ KKW_EPR_T_CAP: int = 21
 
 #: KKW-Realisierungsgrad pro Lager. Bestimmt sowohl Bauzeit-Streckung
 #: als auch Zubau-Rate (rate = 2 × grad GW/a).
+#:
+#: atom_optimistic 0,78 = Plan-Bauzeit 7 a / 9 a: Selbst die französische
+#: EPR2-Serie plant 8-10 Jahre vom ersten Beton der Nuklearinsel bis zur
+#: Inbetriebnahme (Penly 2027 → 2035-2037, Gravelines 2031 → 2038-2039,
+#: Bugey 2035 → 2042-2043); seit März 2025 gilt für Penly 2038. Mit
+#: 0,78 geht das erste deutsche Werk im Kernkraft-Lager 2038 ans Netz
+#: (vorher 1,00 → 2036, schneller als der EDF-Plan). Datenstand April 2026.
+#: Quantified Carbon lässt Neubau in DE erst ab 2041 zu (Gegenposition).
+#: [SRC: EDF-EPR2-PLAN-2023, EDF-PENLY-2025, QC-CATF-2025]
 KKW_REALIZATION_BY_CAMP: dict[str, float] = {
-    "atom_optimistic": 1.00,
+    "atom_optimistic": 0.78,
     "neutral_default": 0.40,
     "ee_optimistic": 0.20,
     "bestand_optimistic": 0.40,
@@ -1159,14 +1223,16 @@ KKW_REALIZATION_BY_CAMP: dict[str, float] = {
 
 
 #: Modul-interner Override des KKW-EPR-Startjahrs für Sweep-Analysen.
-#: Wenn ``[0] is not None``, liefert ``kkw_epr_startjahr`` diesen Wert
-#: für *jedes* Lager (unabhängig vom Realgrad). Wird ausschließlich
-#: über ``override_kkw_epr_startjahr`` als Kontext-Manager gesetzt —
+#: Wenn gesetzt, liefert ``kkw_epr_startjahr`` diesen Wert für *jedes*
+#: Lager (unabhängig vom Realgrad). Wird ausschließlich über
+#: ``override_kkw_epr_startjahr`` als Kontext-Manager gesetzt —
 #: siehe ``core.regret_decision_tree.regret_nuclear_start_year_sweep``.
-#: List-mit-1-Element statt skalarem Modul-Global, damit der Setter
-#: ohne ``global``-Statement auskommt (vermeidet PLW0603-noqa im
-#: Public-Mirror).
-_KKW_EPR_STARTJAHR_OVERRIDE: list[int | None] = [None]
+#: ``ContextVar`` statt Modul-Global: Streamlit bedient jede Session in
+#: einem eigenen Thread; ein globaler Override würde zwischen parallelen
+#: Sweeps zweier Nutzer durchschlagen.
+_KKW_EPR_STARTJAHR_OVERRIDE: ContextVar[int | None] = ContextVar(
+    "kkw_epr_startjahr_override", default=None
+)
 
 
 def kkw_epr_startjahr(camp: str) -> int:
@@ -1177,7 +1243,7 @@ def kkw_epr_startjahr(camp: str) -> int:
     Realgrad-Tabelle ändert. Ist ein Override über
     ``override_kkw_epr_startjahr`` aktiv, gewinnt der Override.
     """
-    override = _KKW_EPR_STARTJAHR_OVERRIDE[0]
+    override = _KKW_EPR_STARTJAHR_OVERRIDE.get()
     if override is not None:
         return override
     grad = KKW_REALIZATION_BY_CAMP.get(camp, 0.40)
@@ -1203,12 +1269,11 @@ def override_kkw_epr_startjahr(year: int) -> Iterator[None]:
     Lager-Realisierungsgrad variieren (siehe
     ``regret_nuclear_start_year_sweep``).
     """
-    previous = _KKW_EPR_STARTJAHR_OVERRIDE[0]
-    _KKW_EPR_STARTJAHR_OVERRIDE[0] = int(year)
+    token = _KKW_EPR_STARTJAHR_OVERRIDE.set(int(year))
     try:
         yield
     finally:
-        _KKW_EPR_STARTJAHR_OVERRIDE[0] = previous
+        _KKW_EPR_STARTJAHR_OVERRIDE.reset(token)
 
 
 def _kkw_neubau_epr_max_zubau_gw_per_year(year: int, path: str, camp: str) -> float:
@@ -1227,7 +1292,7 @@ def _kkw_neubau_epr_max_zubau_gw_per_year(year: int, path: str, camp: str) -> fl
     +----------------------+--------+----------+
     | Lager                | T_build| Startjahr|
     +======================+========+==========+
-    | atom_optimistic      |  7 a   |   2036   |
+    | atom_optimistic      |  9 a   |   2038   |
     +----------------------+--------+----------+
     | neutral_default      | 17,5 a |   2046   |
     +----------------------+--------+----------+
@@ -1260,11 +1325,19 @@ _KKW_EPR_CAPEX_LAGER: dict[str, float] = {
 
 
 def _kkw_neubau_epr_capex_eur_kw(_year: int, camp: str) -> float:
-    """KKW-EPR-CAPEX nach Lager. Sehr breite Spreizung wegen realisierter
-    Bauzeit-Inflation HPC (~18.000), Flamanville (~14.800), Sizewell-Plan
-    (~9.000).
+    """KKW-EPR-CAPEX nach Lager (Overnight, ohne Finanzierung, €/kW real).
 
-    [SRC: EDF-HPC, COURDESCOMPTES-FLAM, vendor specifications. Neutral_default 14.000 = Mitte zwischen HPC ~18.000 und Sizewell-FOAK ~10.000.]
+    - neutral_default 14.000: Sizewell C, Investitionsentscheidung Juli
+      2025, ~£38 Mrd. (2024) für 3,2 GW ≈ 11.900 £/kW ≈ 14.000 €/kW.
+    - ee_optimistic 16.000: Bau-Erfahrung Hinkley Point C (~18.000) und
+      Flamanville (~14.800).
+    - atom_optimistic 9.000: Planwert einer Serie, EDF EPR2 (Dez. 2025):
+      72,8 Mrd. €₂₀₂₀ für 6 × 1,67 GW ≈ 7.300 €₂₀₂₀/kW ≈ 8.500 €/kW
+      heute. Gegenprobe Quantified Carbon 2025: 5.500 (4.000–7.000).
+    - bestand_optimistic 16.000: Setzung — das Bestands-Lager hat keine
+      eigene Kernkraft-Position und übernimmt den ungünstigen Rand.
+
+    [SRC: SZC-FID-2025, EDF-EPR2-2025, EDF-HPC, COURDESCOMPTES-FLAM, QC-CATF-2025]
     """
     return _KKW_EPR_CAPEX_LAGER.get(camp, _KKW_EPR_CAPEX_LAGER["neutral_default"])
 
@@ -1280,7 +1353,7 @@ _KKW_VLH_LAGER: dict[str, float] = {
 def _kkw_vlh_per_lager(camp: str) -> float:
     """KKW-VLH nach Lager (EPR und SMR gleich).
 
-    [SRC: LAGER_RANGES.nuclear_full_load_hours in lager_ranges.py. Rationale: 80%-EE-System drosselt KKW → neutral_default 5.500 (ISE-2024). atom_optimistic 7.800 (KKW-privilegiert), ee_optimistic 5.500.]
+    [SRC: ISE-2024, EIA-MER-NUC. Rationale: 80%-EE-System drosselt KKW → neutral_default 5.500 (ISE-2024). atom_optimistic 7.800 ≈ 89 % Auslastung, wie die US-Flotte im Grundlastbetrieb (rund 90 %, EIA Monthly Energy Review Tab. 8.1). ee_optimistic 5.500. bestand_optimistic 7.800: Setzung wie Kernkraft-Lager.]
     """
     return _KKW_VLH_LAGER.get(camp, _KKW_VLH_LAGER["neutral_default"])
 
@@ -1384,7 +1457,7 @@ def _kkw_neubau_smr_max_zubau_gw_per_year(year: int, path: str, camp: str) -> fl
     +----------------------+---------+----------+
     | Lager                | T_build | Startjahr|
     +======================+=========+==========+
-    | atom_optimistic      |   5 a   |   2034   |
+    | atom_optimistic      | 6,4 a   |   2035   |
     +----------------------+---------+----------+
     | neutral_default      | 12,5 a  |   2042   |
     +----------------------+---------+----------+
@@ -2259,6 +2332,7 @@ TECH_INVENTORY["wind_onshore"] = TechEntry(
     decay_curve=_wind_onshore_auslauf_kurve,
     max_additions_gw_per_year=_wind_onshore_max_zubau_gw_per_year,
     vlh_normal=2200.0,
+    vlh_bestand=_wind_onshore_vlh_bestand,
     vlh_max_boost=None,
     lifetime_years=25,
     capex_eur_kw=_wind_onshore_capex_eur_kw,
@@ -2293,6 +2367,7 @@ TECH_INVENTORY["wind_offshore"] = TechEntry(
     decay_curve=_wind_offshore_auslauf_kurve,
     max_additions_gw_per_year=_wind_offshore_max_zubau_gw_per_year,
     vlh_normal=4200.0,
+    vlh_bestand=_wind_offshore_vlh_bestand,
     vlh_max_boost=None,
     lifetime_years=25,
     capex_eur_kw=_wind_offshore_capex_eur_kw,

@@ -21,14 +21,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-import matplotlib.pyplot as plt
 from matplotlib.axes import Axes
+from matplotlib.figure import Figure
 
 from enesys.viz.charts._helpers import (
     Variant,
     add_oss_footer,
     dpi_for_variant,
     figsize_for_variant,
+    make_figure,
 )
 from enesys.viz.charts.labels import label as _label
 from enesys.viz.matplotlib_style import (
@@ -247,18 +248,19 @@ def render_monte_carlo(
     brand: BrandConfig | None = None,
     return_fig: bool = False,
     lang: str = "de",
-) -> plt.Figure | None:
+) -> Figure | None:
     """Rendert das Monte-Carlo-Side-by-Side (Violin + Win-Probability)."""
     apply_mobile_style() if variant == "mobile" else apply_print_style()
 
     figsize = figsize_for_variant(variant, STD_FIGSIZE_DOUBLE)
+    fig = make_figure(figsize)
     if variant == "mobile":
-        fig, (ax_violin, ax_bar) = plt.subplots(
-            2, 1, figsize=figsize, gridspec_kw={"height_ratios": [1.5, 1], "hspace": 0.4}
+        ax_violin, ax_bar = fig.subplots(
+            2, 1, gridspec_kw={"height_ratios": [1.5, 1], "hspace": 0.4}
         )
     else:
-        fig, (ax_violin, ax_bar) = plt.subplots(
-            1, 2, figsize=figsize, gridspec_kw={"width_ratios": [1.5, 1], "wspace": 0.3}
+        ax_violin, ax_bar = fig.subplots(
+            1, 2, gridspec_kw={"width_ratios": [1.5, 1], "wspace": 0.3}
         )
 
     _draw_violin_panel(ax_violin, data, variant=variant, lang=lang)
@@ -278,10 +280,10 @@ def render_monte_carlo(
     # tight_layout warnt darüber, der Layout-Korrektur unten greift trotzdem.
     with warnings.catch_warnings():
         warnings.filterwarnings("ignore", message=".*not compatible with tight_layout.*")
-        plt.tight_layout()
+        fig.tight_layout()
     if variant == "standalone" and title:
-        plt.subplots_adjust(top=0.88)
-    plt.subplots_adjust(bottom=0.14)
+        fig.subplots_adjust(top=0.88)
+    fig.subplots_adjust(bottom=0.14)
     add_oss_footer(fig)
 
     if return_fig:
@@ -299,5 +301,4 @@ def render_monte_carlo(
         if out_path.suffix.lower() != ".png":
             out_path = out_path.with_suffix(".png")
         fig.savefig(out_path, dpi=dpi, bbox_inches="tight")
-    plt.close(fig)
     return None

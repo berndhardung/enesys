@@ -372,7 +372,7 @@ def damage_asymmetry_eur(
 # die semantische Bridge-Definition bleibt).
 #
 # Diese Konstanten dienen als Verweis-Punkt für strukturelle Aussagen
-# (Bridge-Anteil an Total ~85 %: die KKW-Inbetriebnahme-Verzögerung
+# (Bridge-Anteil an Total ~80 %: die KKW-Inbetriebnahme-Verzögerung
 # trägt den Hauptteil der KKW-GAS-Mehremissionen strukturell in die
 # Bridge-Phase). Drift gegenüber dem aktuellen Modell-Lauf wird durch
 # Anker-Tests im Privat-Tree gegen ein ±10-Mt-Toleranzband geprüft;
@@ -380,5 +380,5 @@ def damage_asymmetry_eur(
 # nachrechnen.
 # =====================================================================
 BRIDGE_PHASE_BIS_JAHR = 2046  # EPR-IBN im neutral_default-Lager
-BRIDGE_MEHREMISSIONEN_KKW_VS_EE_MT = 265  # kumulierte Strom-CO₂-Differenz 2026-2046, neutral_default (Bridge: extern-CO₂ in EE-GAS und KKW-GAS identisch)
-TOTAL_MEHREMISSIONEN_KKW_VS_EE_MT = 374  # kumulierte Strom-CO₂-Differenz 2026-2055, neutral_default
+BRIDGE_MEHREMISSIONEN_KKW_VS_EE_MT = 266  # kumulierte Strom-CO₂-Differenz 2026-2046, neutral_default (Bridge: extern-CO₂ in EE-GAS und KKW-GAS identisch)
+TOTAL_MEHREMISSIONEN_KKW_VS_EE_MT = 332  # kumulierte Strom-CO₂-Differenz 2026-2055, neutral_default

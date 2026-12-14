@@ -27,9 +27,9 @@ written back when the sidebar state changes.
 from __future__ import annotations
 
 import io
+import threading
 from typing import Any
 
-import matplotlib.pyplot as plt
 import streamlit as st
 
 from enesys.ui.i18n import load_texts, render_sidebar_lang_toggle
@@ -142,6 +142,14 @@ def _cached_chart_data(
     )
 
 
+# Serialisiert das matplotlib-Rendering über Sessions hinweg: die Chart-
+# Bausteine setzen zur Renderzeit globale rcParams (apply_print_style vs.
+# apply_mobile_style), und Streamlit bedient jede Session in einem eigenen
+# Thread. Nur das Rendern ist gelockt — compute läuft weiter parallel und
+# ist ohnehin über st.cache_data memoisiert.
+_MPL_RENDER_LOCK = threading.Lock()
+
+
 @st.cache_data(show_spinner=False, persist="disk")
 def _cached_chart_png(
     chart_id: str,
@@ -166,10 +174,10 @@ def _cached_chart_png(
     """
     spec = next(s for s in CHARTS if s.chart_id == chart_id)
     data = _cached_chart_data(chart_id, camp, overrides_items)
-    fig = spec.render(data, return_fig=True, variant=render_variant, lang=lang)
     buf = io.BytesIO()
-    fig.savefig(buf, format="png", dpi=SCREEN_DPI, bbox_inches="tight")
-    plt.close(fig)
+    with _MPL_RENDER_LOCK:
+        fig = spec.render(data, return_fig=True, variant=render_variant, lang=lang)
+        fig.savefig(buf, format="png", dpi=SCREEN_DPI, bbox_inches="tight")
     return buf.getvalue()
 
 

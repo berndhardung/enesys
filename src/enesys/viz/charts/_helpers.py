@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Literal
 
 from matplotlib.axes import Axes
+from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 
@@ -44,6 +45,21 @@ Variant = Literal["embedded", "epub", "standalone", "web", "mobile"]
 MOBILE_FIGSIZE_DOUBLE = (8.0, 11.0)
 MOBILE_FIGSIZE_WIDE = (8.0, 6.0)
 MOBILE_FIGSIZE_GRID = (8.0, 22.0)
+
+
+def make_figure(figsize: tuple[float, float]) -> Figure:
+    """Erzeugt eine Figure über die OO-API, ohne pyplot-Registry.
+
+    ``matplotlib.pyplot`` hält globalen Zustand (aktuelle Figur, Figuren-
+    Registry) und ist nicht threadsafe — parallele Streamlit-Sessions
+    könnten sich sonst gegenseitig in die Figuren zeichnen. Die hier
+    erzeugte Figure gehört ausschließlich dem Aufrufer und wird per GC
+    freigegeben (kein ``plt.close`` nötig). Der Agg-Canvas wird explizit
+    angehängt, damit ``tight_layout``/``savefig`` einen Renderer haben.
+    """
+    fig = Figure(figsize=figsize)
+    FigureCanvasAgg(fig)
+    return fig
 
 
 def figsize_for_variant(variant: Variant, default: tuple[float, float]) -> tuple[float, float]:

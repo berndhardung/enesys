@@ -22,15 +22,16 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.axes import Axes
+from matplotlib.figure import Figure
 
 from enesys.viz.charts._helpers import (
     Variant,
     add_oss_footer,
     dpi_for_variant,
     figsize_for_variant,
+    make_figure,
 )
 from enesys.viz.charts.labels import label as _label
 from enesys.viz.charts.labels import translate_tornado_lever_label
@@ -271,7 +272,7 @@ def render_tornado_sensitivity(
     brand: BrandConfig | None = None,
     return_fig: bool = False,
     lang: str = "de",
-) -> plt.Figure | None:
+) -> Figure | None:
     """Render the tornado side-by-side for the two default paths.
 
     When ``return_fig=True``, the matplotlib ``Figure`` is returned for
@@ -281,10 +282,11 @@ def render_tornado_sensitivity(
 
     n = len(data.pfade)
     figsize = figsize_for_variant(variant, STD_FIGSIZE_DOUBLE)
+    fig = make_figure(figsize)
     if variant == "mobile":
-        fig, axes = plt.subplots(n, 1, figsize=figsize, gridspec_kw={"hspace": 0.4})
+        axes = fig.subplots(n, 1, gridspec_kw={"hspace": 0.4})
     else:
-        fig, axes = plt.subplots(1, n, figsize=figsize, gridspec_kw={"wspace": 0.4})
+        axes = fig.subplots(1, n, gridspec_kw={"wspace": 0.4})
     if n == 1:
         axes = [axes]
 
@@ -306,10 +308,10 @@ def render_tornado_sensitivity(
     # tight_layout warnt darüber, der Layout-Korrektur unten greift trotzdem.
     with warnings.catch_warnings():
         warnings.filterwarnings("ignore", message=".*not compatible with tight_layout.*")
-        plt.tight_layout()
+        fig.tight_layout()
     if variant == "standalone" and title:
-        plt.subplots_adjust(top=0.88)
-    plt.subplots_adjust(bottom=0.14)
+        fig.subplots_adjust(top=0.88)
+    fig.subplots_adjust(bottom=0.14)
     add_oss_footer(fig)
 
     if return_fig:
@@ -327,5 +329,4 @@ def render_tornado_sensitivity(
         if out_path.suffix.lower() != ".png":
             out_path = out_path.with_suffix(".png")
         fig.savefig(out_path, dpi=dpi, bbox_inches="tight")
-    plt.close(fig)
     return None

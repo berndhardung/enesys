@@ -835,10 +835,12 @@ def winter_stress_test(
 #   im DUNKELFLAUTE-State liefert die Mengen unter Boost-Bedingungen). Diese
 #   TWh-Mengen werden über die Dunkelflauten-Dauer auf GW umgerechnet.
 #
-# `winter_stress_test` (Default-Konfiguration, GW-basiert) bleibt für
-# den Standard-Aufruf erhalten; `winter_stress_balance` rechnet
-# Mengen-basiert und stellt damit die Konsistenz zur LCOE/Mix-Berechnung
-# explizit her.
+# `winter_stress_test` (Default-Konfiguration, GW-basiert) bleibt als
+# vereinfachter Test für den Standard-Aufruf erhalten; er kennt keine
+# Lager-Welten und weicht in den Lücken deutlich ab (z. B. WEITER-SO 2045).
+# Maßgeblich für Buch, Stresstest-Chart und Dashboard ist
+# `winter_stress_balance`: Mengen-basiert, je Lager-Welt, konsistent zur
+# LCOE/Mix-Berechnung.
 
 # EE-Techs in der Stress-Bilanz. Wasser/Bio/Müll-KWK kommen über
 # `WinterStressParams.winter_supply_ee_gw` als 8 GW Sockel rein —

@@ -74,8 +74,10 @@ def _base_demand_twh(year: int) -> float:
     ~470 TWh, leicht steigend mit BIP-Wachstum und Bevölkerungs-
     Stabilität.
 
-    [SRC: AGEB-2024 Bruttostromverbrauch DE 2024 ≈ 470 TWh.
-    Trend-Fortschreibung +0,3 %/a → ~500 TWh @ 2055.]
+    [SRC: AGEB-2024 Strom-Inlandsverbrauch DE 2024 ≈ 470 TWh (mit
+    Handelssaldo, ohne Netzverluste und Kraftwerks-Eigenverbrauch; UBA:
+    473 TWh 2024, 468 TWh 2025). Nicht der Bruttostromverbrauch
+    (~520 TWh). Trend-Fortschreibung +0,3 %/a → ~500 TWh @ 2055.]
     """
     if year <= 2026:
         return 470.0
@@ -233,7 +235,7 @@ def _make_zusatz_realgrad_gekoppelt(
 
 
 _DEMAND_SOURCE = (
-    "AGEB-2024 Bruttostromverbrauch DE (Basis ~470 TWh). "
+    "AGEB-2024 Strom-Inlandsverbrauch DE (Basis ~470 TWh, ohne Netzverluste). "
     "BMWK-Langfrist-Szenarien T45-Strom 2023 + Ariadne-Mobilitäts-"
     "Szenarien 2024 + BWP-Branchenstatistik 2024 + DIW-Studie "
     "»Strombedarf der Industrie« 2024 für aktive Sektor-Kopplungs-"

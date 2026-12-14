@@ -30,7 +30,7 @@ plausible set of assumptions?
 
 | Want to … | Then look at … |
 |-----------|----------------|
-| **Try the interactive app** | [Live demo on Streamlit Community Cloud](https://enesys.streamlit.app) — anchor camp left, variant camp right, six charts side by side |
+| **Try the interactive app** | [Live demo on hardung.de](https://hardung.de/enesys/) — runs entirely in your browser (also on [Streamlit Community Cloud](https://enesys.streamlit.app)) — anchor camp left, variant camp right, six charts side by side |
 | **Try the model without installing anything** | [Open the Quickstart notebook in Colab](https://colab.research.google.com/github/berndhardung/enesys/blob/main/notebooks/01_quickstart.ipynb) — 5 minutes, no setup |
 | **Use the model programmatically** | [Quickstart §](#use-the-model-programmatically) — six lines of Python |
 | **Audit the assumptions** | [`docs/SOURCES.md`](docs/SOURCES.md) — every default with primary-source tag |
@@ -117,8 +117,9 @@ discussion in [`docs/methodik/methodology.md`](docs/methodik/methodology.md).
 3. **Camp-symmetric defaults — no built-in bias.** Every contested
    parameter carries EE-/atom-/bestand-optimistic alternatives
    alongside the neutral default. In the point estimate each camp wins
-   its preferred path (atom_optimistic → KKW-GAS, three others →
-   EE-GAS). The recommendation (EE-GAS) follows from **min-max-regret
+   its preferred path (atom_optimistic → KKW-GAS; neutral and
+   EE-optimistic → EE-GAS; bestand_optimistic → the fossil paths
+   WEITER-SO/BESTAND, with EE-GAS cheapest among the active paths). The recommendation (EE-GAS) follows from **min-max-regret
    across the four camps**, not from "EE wins everywhere".
    ([`core/camp_ranges.py`](src/enesys/core/camp_ranges.py),
    [`core/regret_decision_tree.py`](src/enesys/core/regret_decision_tree.py))
@@ -133,10 +134,10 @@ discussion in [`docs/methodik/methodology.md`](docs/methodik/methodology.md).
 
 5. **Nuclear start-year robustness check — regret is not a timing
    artifact.** `nuclear_start_year_regret_analysis` overrides the
-   camp-derived KKW start years (2036/2046/2050) with a uniform value
+   camp-derived KKW start years (2038/2046/2050) with a uniform value
    X across all camps. At default parameters,
    `kkw_regret_crossover_year((2020, 2055))` returns `None` — KKW
-   max-regret stays ~3 ct/kWh above EE-GAS regardless of when nuclear
+   max-regret stays ~1.3 ct/kWh above EE-GAS regardless of when nuclear
    first delivers. The recommendation survives the counterfactual
    where KKW arrives in 2028.
    ([`core/regret_decision_tree.py`](src/enesys/core/regret_decision_tree.py))
@@ -162,16 +163,16 @@ assumptions:
 
 | Path | Cost (LCOE) | Cumulative CO₂ (system boundary) | vs WEITER-SO |
 |---|---|---|---|
-| EE-GAS | 16.79 ct/kWh | 2,937 Mt | saves 1,495 Mt (−34 %) |
-| WEITER-SO | 16.97 ct/kWh | 4,432 Mt | (baseline) |
-| EE-H2 | 17.26 ct/kWh | **2,689 Mt** | saves 1,743 Mt (−39 %) |
-| BESTAND | 17.33 ct/kWh | 4,870 Mt | adds 438 Mt |
-| KKW-GAS | 17.57 ct/kWh | 3,312 Mt | saves 1,120 Mt (−25 %) |
-| KKW-H2 | 17.82 ct/kWh | 3,022 Mt | saves 1,410 Mt (−32 %) |
+| EE-GAS | 17.07 ct/kWh | 2,888 Mt | saves 1,430 Mt (−33 %) |
+| WEITER-SO | 17.49 ct/kWh | 4,318 Mt | (baseline) |
+| KKW-GAS | 17.68 ct/kWh | 3,221 Mt | saves 1,097 Mt (−25 %) |
+| EE-H2 | 17.70 ct/kWh | **2,672 Mt** | saves 1,646 Mt (−38 %) |
+| BESTAND | 17.90 ct/kWh | 4,840 Mt | adds 522 Mt |
+| KKW-H2 | 18.19 ct/kWh | 3,004 Mt | saves 1,314 Mt (−30 %) |
 
 **Reading this table requires care.** The cost spread across the six
-paths is 1.03 ct/kWh — *smaller* than the Monte-Carlo P5-P95 spread
-within any single path (1.7-3.6 ct/kWh across 2,000 runs sampling
+paths is 1.12 ct/kWh — *smaller* than the Monte-Carlo P5-P95 spread
+within any single path (1.6-3.2 ct/kWh across 2,000 runs sampling
 uniformly over the camp ranges). Reading off ranks 1-3 from the cost
 column is reading noise. The robust claims sit elsewhere.
 
@@ -181,18 +182,18 @@ column is reading noise. The robust claims sit elsewhere.
 |---|---|
 | EE-GAS vs KKW-GAS | **100 %** |
 | EE-GAS vs KKW-H2 | **100 %** |
-| EE-GAS vs EE-H2 | **97 %** |
-| EE-GAS vs BESTAND | 53 % (coin flip) |
-| EE-GAS vs WEITER-SO | 24 % (WEITER-SO cheaper in 76 % of runs) |
+| EE-GAS vs EE-H2 | **> 99 %** |
+| EE-GAS vs BESTAND | 65 % |
+| EE-GAS vs WEITER-SO | 41 % (WEITER-SO cheaper in 59 % of runs) |
 
 What survives the noise:
 
 1. **Among the four active programmatic paths (EE-GAS, EE-H2, KKW-GAS,
    KKW-H2), EE-GAS is the robust cost choice.** Every other active path
-   is more expensive in ≥ 97 % of runs; nuclear paths sit at the bottom
-   of the cost distribution with certainty.
+   is more expensive in > 99 % of runs; the nuclear paths
+   never beat EE-GAS in any run.
 2. **The CO₂ separation is structural, not parameter-driven.** Active
-   paths emit ~1,500-2,200 Mt less cumulative CO₂ than WEITER-SO/BESTAND
+   paths emit ~1,100-2,200 Mt less cumulative CO₂ than WEITER-SO/BESTAND
    over 30 years — the gap follows from fossil heating + mobility staying
    in WEITER-SO/BESTAND vs. being electrified in the active paths, not
    from cost assumptions. A power-sector-only CO₂ view would understate
@@ -200,18 +201,18 @@ What survives the noise:
    emissions live in `r.co2_external_mt_per_year`, which the
    system-boundary total aggregates). KKW paths also emit *more*
    system-boundary CO₂ than their EE counterparts within the 30-year
-   window (KKW-GAS 3,312 vs EE-GAS 2,937 Mt) — bridge-phase fossil
+   window (KKW-GAS 3,221 vs EE-GAS 2,888 Mt) — bridge-phase fossil
    coverage outweighs later operational gains.
 
 What does *not* survive the noise — and is therefore stated honestly
 as a tied cluster, not a ranking:
 
-- The cost ordering between WEITER-SO, EE-GAS, BESTAND and EE-H2 sits
+- The cost ordering between WEITER-SO, EE-GAS and BESTAND sits
   inside Monte-Carlo overlap. The cost-only race between WEITER-SO and
-  EE-GAS is a 76/24 split, not a 0.18-ct/kWh "near tie" — that's the
+  EE-GAS is a 59/41 split, not a clear 0.42-ct/kWh lead for EE-GAS — that's the
   "humility thesis" quantified sharply: **on cost alone, political
   inaction is the most likely winner; the case against WEITER-SO is the
-  +1,495 Mt CO₂, not the price tag**.
+  +1,430 Mt CO₂, not the price tag**.
 
 **Other camps yield other deterministic top paths** (see distinctive
 property 3 above); the recommendation comes from min-max-regret across
@@ -255,7 +256,10 @@ make venv                                          # ~5 s, uses uv.lock
 The compare view (anchor camp ↔ variant camp, six core charts side by
 side, sliders for any of 19 model parameters) ships as a Streamlit
 app. The hosted demo lives at
-[enesys.streamlit.app](https://enesys.streamlit.app); to run locally:
+[hardung.de/enesys](https://hardung.de/enesys/) — the unchanged app,
+computed in your browser via stlite/Pyodide, no server-side Python —
+and at [enesys.streamlit.app](https://enesys.streamlit.app); to run
+locally:
 
 ```bash
 pip install -e .   # streamlit + matplotlib + pandas + plotly all included

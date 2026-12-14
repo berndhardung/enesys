@@ -5,9 +5,54 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] — 2026-12-14 — Model corrections (biomass, wind fleet, nuclear camp), data cut-off April 2026
+
+Methodological corrections. Results shift, so 0.4.0 is not a drop-in
+replacement for 0.3.x (see docs/VERSIONING.md).
+
+### Changed
+
+- **Biomass cap in electricity units.** The biomass fuel cap was read as
+  an electricity quantity; it is now fuel × 30 % conversion efficiency.
+  Biomass CHP receives a heat credit per camp (neutral 25,
+  renewables-optimistic 40, nuclear-optimistic 15, existing-fleet 25
+  €/MWh_th).
+- **Wind: existing-fleet full-load hours separate from new builds.** New
+  optional field `TechEntry.vlh_bestand`; the fleet average rises
+  linearly over 2026–2051 (onshore 1,850 → 2,200 h, offshore
+  2,900 → 4,200 h). Previously the whole fleet used new-build values.
+- **Nuclear-optimistic camp: realization rate 0.78**, in line with the
+  EDF EPR2 series plan; first new unit 2038 (was 1.00 / 2036). Camp
+  values are now sourced (Sizewell C, EPR2, Quantified Carbon), with
+  assumptions marked as such and a consistency test between the
+  inventory and `CAMP_RANGES`.
+- **Market surcharge recalibrated 4.4 → 3.6 ct/kWh**
+  (`MARKET_SURCHARGE_CALIBRATED`) so that WEITER-SO today matches the
+  BDEW household price again. Retail price levels only; path differences
+  are unchanged.
+- **`path_measures`:** nuclear paths list the required amendment of the
+  Atomic Energy Act; hydrogen paths have their own measures.
+- **Demand label** corrected to domestic electricity consumption.
+- **Data cut-off rule** (`docs/SOURCES.md`): model values only from
+  sources published up to April 2026; errors are always corrected.
+- **Results** (neutral camp, mean 2026–2055, ct/kWh): EE-GAS 17.07 ·
+  WEITER-SO 17.49 · KKW-GAS 17.68 · EE-H2 17.70 · BESTAND 17.90 ·
+  KKW-H2 18.19 (0.3.0: 16.79 / 16.97 / 17.57 / 17.26 / 17.33 / 17.82).
+  README, FORMULAS, methodology and quickstart updated; the live app is
+  also available at hardung.de/enesys.
+
+### Fixed
+
+- **Thread safety for multi-user Streamlit hosting.** The nuclear
+  start-year override is a `ContextVar` instead of a module global
+  (parallel sessions could see each other's start year); the
+  Monte-Carlo cache eviction runs under a lock; charts use the
+  matplotlib object API instead of pyplot's global figure registry.
+
 ## [0.3.0] — 2026-07-12 — New cost substrate, regret-matrix chart, path-measures API
 
-Minor release — first genuine new model-API capability since 0.2.x.
+First genuine new model-API capability since 0.2.x; crosses the MINOR
+threshold (see docs/VERSIONING.md).
 
 ### Added
 

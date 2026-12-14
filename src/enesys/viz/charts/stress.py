@@ -24,9 +24,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import matplotlib.patches as mpatches
-import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.axes import Axes
+from matplotlib.figure import Figure
 
 from enesys.core.fuel import split_gas_h2ready_by_fuel
 from enesys.viz.charts._helpers import (
@@ -34,6 +34,7 @@ from enesys.viz.charts._helpers import (
     add_oss_footer,
     dpi_for_variant,
     figsize_for_variant,
+    make_figure,
 )
 from enesys.viz.charts.labels import label as _label
 from enesys.viz.matplotlib_style import (
@@ -382,14 +383,15 @@ def render_stress_rampup_grid(
     brand: BrandConfig | None = None,
     return_fig: bool = False,
     lang: str = "de",
-) -> plt.Figure | None:
+) -> Figure | None:
     """Rendert das 2×3-Grid Stresstest-Hochlauf 2026–2055 pro Pfad."""
     apply_mobile_style() if variant == "mobile" else apply_print_style()
 
     years = list(data.years)
     if variant == "mobile":
         flat_paths = [pid for row in GRID_ORDER for pid in row]
-        fig, axes_list = plt.subplots(6, 1, figsize=figsize_for_variant(variant, (16, 9)))
+        fig = make_figure(figsize_for_variant(variant, (16, 9)))
+        axes_list = fig.subplots(6, 1)
         for i, path_id in enumerate(flat_paths):
             ax = axes_list[i]
             ax2 = ax.twinx()
@@ -399,7 +401,8 @@ def render_stress_rampup_grid(
                 ax.set_xlabel(_label("common.year", lang), fontsize=PRINT_FONT_SIZE_ANNOT)
         axes = axes_list
     else:
-        fig, axes = plt.subplots(2, 3, figsize=(16, 9))
+        fig = make_figure((16, 9))
+        axes = fig.subplots(2, 3)
         axes2 = [[ax.twinx() for ax in row] for row in axes]
         for r, row in enumerate(GRID_ORDER):
             for c, path_id in enumerate(row):
@@ -455,9 +458,9 @@ def render_stress_rampup_grid(
         add_brand_footer(fig, brand)
 
     if variant == "mobile":
-        plt.tight_layout(rect=(0, 0.08, 1, 1.0), h_pad=2.5)
+        fig.tight_layout(rect=(0, 0.08, 1, 1.0), h_pad=2.5)
     else:
-        plt.tight_layout(rect=(0, 0.10, 1, 0.96 if variant == "standalone" and title else 1.0))
+        fig.tight_layout(rect=(0, 0.10, 1, 0.96 if variant == "standalone" and title else 1.0))
     add_oss_footer(fig)
 
     if return_fig:
@@ -475,5 +478,4 @@ def render_stress_rampup_grid(
         if out_path.suffix.lower() != ".png":
             out_path = out_path.with_suffix(".png")
         fig.savefig(out_path, dpi=dpi, bbox_inches="tight")
-    plt.close(fig)
     return None

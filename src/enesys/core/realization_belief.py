@@ -35,6 +35,10 @@ from __future__ import annotations
 #: aus ``core/camp_ranges.py``: das EE-Lager glaubt an die volle NEP-
 #: Realisierung, das Atom-Lager sieht Trassen-Skepsis, das BESTAND-Lager
 #: glaubt nicht an den Hochlauf, WEITER-SO an passive Trägheit.
+#:
+#: Die Lager-Werte (0,85 / 0,50 / 0,45 / 0,30) sind Setzungen der
+#: jeweiligen Lager-Position ohne eigene Quelle; nur die Referenz 0,65 ist
+#: empirisch verankert.
 CAMP_NEP_WORLD_BELIEF: dict[str, float] = {
     "neutral_default": 0.65,  # empirischer FOAK-Anker
     "ee_optimistic": 0.85,  # NEP-Soll fast erfüllt, BNetzA-Reformen wirken

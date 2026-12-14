@@ -29,7 +29,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import matplotlib.pyplot as plt
+from matplotlib.figure import Figure
 
 from enesys.viz.charts._helpers import (
     Variant,
@@ -39,6 +39,7 @@ from enesys.viz.charts._helpers import (
     apply_path_style,
     dpi_for_variant,
     figsize_for_variant,
+    make_figure,
 )
 from enesys.viz.charts.labels import label as _label
 from enesys.viz.matplotlib_style import (
@@ -139,7 +140,7 @@ def render_lcoe_trajectory(
     inline_labels: bool = True,
     return_fig: bool = False,
     lang: str = "de",
-) -> plt.Figure | None:
+) -> Figure | None:
     """Render the rolling-LCOE trajectory chart (2-panel layout).
 
     Parameters
@@ -166,10 +167,11 @@ def render_lcoe_trajectory(
     apply_mobile_style() if variant == "mobile" else apply_print_style()
 
     figsize = figsize_for_variant(variant, STD_FIGSIZE_DOUBLE)
+    fig = make_figure(figsize)
     if variant == "mobile":
-        fig, (ax_main, ax_spread) = plt.subplots(2, 1, figsize=figsize)
+        ax_main, ax_spread = fig.subplots(2, 1)
     else:
-        fig, (ax_main, ax_spread) = plt.subplots(1, 2, figsize=figsize)
+        ax_main, ax_spread = fig.subplots(1, 2)
 
     start_year = data.years[0]
     end_year = data.years[-1]
@@ -237,10 +239,10 @@ def render_lcoe_trajectory(
             alpha=0.7,
         )
 
-    plt.tight_layout()
+    fig.tight_layout()
     if variant == "standalone" and title:
-        plt.subplots_adjust(top=0.90)
-    plt.subplots_adjust(bottom=0.14)
+        fig.subplots_adjust(top=0.90)
+    fig.subplots_adjust(bottom=0.14)
     add_oss_footer(fig)
 
     if return_fig:
@@ -258,5 +260,4 @@ def render_lcoe_trajectory(
         if out_path.suffix.lower() != ".png":
             out_path = out_path.with_suffix(".png")
         fig.savefig(out_path, dpi=dpi, bbox_inches="tight")
-    plt.close(fig)
     return None

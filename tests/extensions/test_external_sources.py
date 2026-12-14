@@ -105,7 +105,7 @@ class TestMarktaufschlagKalibrierung:
         """WEITER-SO mit allen Default-Slidern aus zentraler Quelle =
         BDEW-Realwert (±0,1 ct Toleranz für Rundung)."""
         result = compute_consumer_price(
-            forward_cost=16.25,  # WEITER-SO Forward Cost (volkswirtschaftliche Sicht, unverändert)
+            forward_cost=16.97,  # WEITER-SO Forward Cost (30-J-Mittel Pfad-Modell, neutral_default)
             vertriebsmarge=ENDVERBRAUCHER_KOMPONENTEN["vertriebsmarge"]["default"],
             electricity_tax=ENDVERBRAUCHER_KOMPONENTEN["stromsteuer"]["default"],
             concession_levy=ENDVERBRAUCHER_KOMPONENTEN["konzessionsabgabe"]["default"],

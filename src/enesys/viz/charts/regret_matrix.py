@@ -33,14 +33,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypeVar
 
 import matplotlib.patches as mpatches
-import matplotlib.pyplot as plt
 from matplotlib.axes import Axes
+from matplotlib.figure import Figure
 
 from enesys.viz.charts._helpers import (
     Variant,
     add_oss_footer,
     dpi_for_variant,
     figsize_for_variant,
+    make_figure,
 )
 from enesys.viz.charts.labels import label as _label
 from enesys.viz.matplotlib_style import apply_print_style
@@ -353,7 +354,7 @@ def render_regret_matrix(
     lang: str = "de",
     cell_value: str = "lcoe",
     bar_xmax: float | None = None,
-) -> plt.Figure | None:
+) -> Figure | None:
     """Rendert die Pfad×Lager-Kostenmatrix (Raster + Max-Reue-Balken).
 
     ``cell_value`` schaltet die Zell-Zahl: ``"lcoe"`` (Default) oder
@@ -366,7 +367,7 @@ def render_regret_matrix(
 
     apply_print_style()
     figsize = figsize_for_variant(variant, STD_FIGSIZE_MATRIX)
-    fig = plt.figure(figsize=figsize)
+    fig = make_figure(figsize)
     fig.patch.set_facecolor(COLORS["bg"])
     gs = fig.add_gridspec(1, 2, width_ratios=(len(data.worlds), 1.6), wspace=0.06)
     ax_matrix = fig.add_subplot(gs[0, 0])
@@ -437,5 +438,4 @@ def render_regret_matrix(
         if out_path.suffix.lower() != ".png":
             out_path = out_path.with_suffix(".png")
         fig.savefig(out_path, dpi=dpi, bbox_inches="tight")
-    plt.close(fig)
     return None

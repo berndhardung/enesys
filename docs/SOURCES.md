@@ -24,6 +24,14 @@ defensibility of every default choice in the model.
 > are documented in `docs/FORMULAS.md` with their sensitivity; the
 > full source table sits further down in this document.
 
+## Data cut-off
+
+Model values rest only on sources published up to **April 2026**.
+Later developments are deliberately not included (they belong to a later
+data cut-off). Errors in the model — units, inconsistencies, values that
+contradict their own sources — are corrected at any time; such fixes may
+use actual data published before the cut-off (e.g. AGEB 02/2026 for 2025).
+
 ## Reading guide
 
 Each parameter follows this schema:
@@ -219,13 +227,15 @@ Summe: 6,8 (Erzeugung) + 4,55 (350 g/kWh × 130 €/t / 10.000) = 11,35.
 
 | | Wert | Quelle |
 |---|---|---|
-| Default | 14.000 €/kW | Mitte zwischen HPC-Realität (~18.000) und Sizewell-FOAK (~10.000); EU-EPR-Erfahrungs-Anker. Konservativer gewählt als Plan-EPR (~9.000), aber unter der Hinkley-Realität — die KKW-Pfade tragen damit nicht die volle Hinkley-Last, aber auch nicht den optimistischsten Plan-Wert |
+| Default | 14.000 €/kW | `SZC-FID-2025` Sizewell C, Investitionsentscheidung Juli 2025: ~£38 Mrd. (2024) für 3,2 GW ≈ 11.900 £/kW ≈ 14.000 €/kW |
 | Hinkley Point C aktuell | £35 Mrd. in 2015-Preisen ≈ £49 Mrd. in 2026-Preisen für 3,2 GW = ~18.000 €/kW; Inbetriebnahme verschoben auf 2030 | `EDF-HPC` (EDF-Update Feb 2026), `NAO-HPC-2017` (UK-Audit) |
 | Hinkley Point C historisch | 35-46 Mrd. £ (Stand Januar 2024) ≈ ~13.000 €/kW | `EDF-HPC` |
 | Flamanville | 23,7 Mrd. € für 1,6 GW | `COURDESCOMPTES-FLAM` = ~14.800 €/kW |
 | OL3 Finnland | 11 Mrd. € für 1,6 GW | ~6.900 €/kW |
-| EE-Lager | 18.000 €/kW | HPC-Realität Stand Februar 2026 (EDF-Schätzung £35 Mrd. in 2015-Preisen ≈ £49 Mrd. in 2026-Preisen für 3,2 GW); EE-Lager-Argument: »reale EU-EPR-Bauerfahrung zeigt teure KKW« |
-| Atom-Lager | 7.000 €/kW | optimistisch, "n-ter EPR" mit Skaleneffekten |
+| EPR2 Frankreich (Serie) | 72,8 Mrd. €₂₀₂₀ für 6 × 1,67 GW ≈ 7.300 €₂₀₂₀/kW ≈ 8.500 €/kW heute, ohne Finanzierung | `EDF-EPR2-2025` |
+| EE-Lager | 16.000 €/kW | Bau-Erfahrung `EDF-HPC` (~18.000) und `COURDESCOMPTES-FLAM` (~14.800) |
+| Atom-Lager | 9.000 €/kW | Serien-Planwert `EDF-EPR2-2025`; Gegenprobe `QC-CATF-2025`: 5.500 (4.000–7.000) |
+| Bestand-Lager | 16.000 €/kW | Setzung: keine eigene Kernkraft-Position, übernimmt den ungünstigen Rand |
 
 ### `battery_capex_eur_kwh`
 
@@ -702,6 +712,11 @@ Annahmen als auch konservative Trassenkosten-Annahmen ab.
 | `EDF-HPC` | EDF: Hinkley Point C Construction Update | https://www.edfenergy.com/energy/nuclear-new-build-projects/hinkley-point-c | laufend |
 | `NAO-HPC-2017` | UK National Audit Office: Hinkley Point C — value-for-money audit, finds the deal locked consumers into a risky and expensive project, top-up cost estimate increased from £6 Mrd. (2013) to £30 Mrd. (2017); LeighFisher-Berater hatte einen *potential conflict of interest* bei NNBG-Cost-Estimaten | https://www.nao.org.uk/reports/hinkley-point-c/ | 23. Juni 2017 |
 | `COURDESCOMPTES-FLAM` | Cour des Comptes: Flamanville EPR audit | https://www.ccomptes.fr | 2024 |
+| `SZC-FID-2025` | UK Government: Sizewell C gets green light with final investment decision (~£38 Mrd., 2024-Preise) | https://www.gov.uk/government/news/sizewell-c-gets-green-light-with-final-investment-decision | 22. Juli 2025 |
+| `EDF-EPR2-2025` | EDF: EDF shares its forecasted cost estimate of the EPR2 programme for €72.8bn | https://www.edf.fr/en/the-edf-group/dedicated-sections/journalists/all-press-releases/edf-shares-its-forecasted-cost-estimate-of-the-epr2-programme-for-eu728bn | 18. Dez. 2025 |
+| `QC-CATF-2025` | Quantified Carbon für Clean Air Task Force: Germany power sector decarbonisation | https://cdn.catf.us/wp-content/uploads/2025/05/19101843/qc-germany-report.pdf | Mai 2025 |
+| `EIA-MER-NUC` | U.S. EIA: Monthly Energy Review, Section 8 Nuclear Energy, Table 8.1 (Kapazitätsfaktor) | https://www.eia.gov/totalenergy/data/monthly/pdf/sec8.pdf | laufend |
+| `ATG-7` | Atomgesetz § 7 Abs. 1 Satz 2: keine Genehmigungen für Errichtung und Betrieb neuer Anlagen zur gewerblichen Stromerzeugung aus Kernspaltung | https://www.gesetze-im-internet.de/atg/__7.html | geltende Fassung |
 | `BMWE-2026` | BMWE: Industriestrompreis-Richtlinie | https://www.bmwe.bund.de | April 2026 |
 | `MODO-2025` | Modo Energy: Inertia in Europe — Market Analysis | https://modoenergy.com | 11/2025 |
 | `KERND-2024` | KernD: Bewertung der Fraunhofer-ISE-Studie | https://kernd.de/wp-content/uploads/2024/08/KernD-Bewertung-Fraunhofer-ISE-Stromgestehungskosten-08-2024-1.pdf | 8/2024 |
@@ -716,6 +731,8 @@ Annahmen als auch konservative Trassenkosten-Annahmen ab.
 | `BDEW-2024` | BDEW: Wie heizt Deutschland 2023/24 — Heizungsbestand-Statistik | https://www.bdew.de/service/daten-und-grafiken/wie-heizt-deutschland/ | 2024 |
 | `BWP-2024` | Bundesverband Wärmepumpe: Branchenstudie und Effizienzdaten | https://www.waermepumpe.de | 2024 |
 | `AGEB-2024` | AG Energiebilanzen: Energieverbrauch in Deutschland | https://ag-energiebilanzen.de | 2024 |
+| `EDF-EPR2-PLAN-2023` | EDF: Programme EPR2 — Présentation FIEEC (Zeitplan: 1er béton de l'îlot nucléaire → mise en service, Penly 2027 → 2035-2037, Gravelines 2031 → 2038-2039, Bugey 2035 → 2042-2043) | https://www.fieec.fr/wp-content/uploads/2023/05/Presentation-EPR2-EDF.pdf | Mai 2023 |
+| `AGEB-2026` | AG Energiebilanzen: Stromerzeugung nach Energieträgern (Brutto/Netto 1990–2025), Stand 02/2026 | https://ag-energiebilanzen.de/wp-content/uploads/Abgabe-2026-02.pdf | 2026 |
 | `IEA-2024` | International Energy Agency: Global Hydrogen Review 2024 | https://www.iea.org/reports/global-hydrogen-review-2024 | 2024 |
 | `VDE-2023` | VDE: Studie zu H2-ready-Gaskraftwerken | https://www.vde.com | 2023 |
 | `BMWi-2024` | BMWi/BMWE: Stromsteuer und Konzessionsabgaben | https://www.bmwk.de | 2024 |

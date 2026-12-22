@@ -78,6 +78,7 @@ From code:
 
 ```python
 from enesys import get_version
+
 get_version()  # → "0.1.0" or "0.1.0-gabc1234-dirty"
 ```
 
@@ -115,6 +116,7 @@ python -m enesys
 Or programmatically:
 ```python
 from enesys import get_version
+
 print(get_version())
 ```
 

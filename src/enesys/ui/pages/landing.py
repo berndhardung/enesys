@@ -1,106 +1,131 @@
 """Landing page — overview of the six paths and the headline finding.
 
-Renders the headline-finding table anchored against BESTAND (the
-politically defended status quo) and a brief explainer of the six paths.
-The numbers are hardcoded to match the README; consistency is enforced
-by ``tests/architecture/test_doku_hygiene.py``.
+Renders the headline-finding table against WEITER-SO (the status-quo
+extrapolation) and a brief explainer of the six paths. All numbers are
+computed from the path model at render time, so the page cannot drift
+from the model; ``tests/ui/test_landing.py`` guards this.
 """
 
 from __future__ import annotations
 
+import statistics
 from dataclasses import dataclass
+from functools import lru_cache
 
 import streamlit as st
 
+from enesys.core.path_model import PATH_LABEL, compute_path
 from enesys.ui.i18n import load_texts, render_sidebar_lang_toggle
 from enesys.version import get_base_version
 
 QP_LANG = "lang"
 
 
+PATH_IDS = ("ee_gas", "weiterso", "kkw_gas", "ee_h2", "bestand", "kkw_h2")
+BASELINE_LABEL = PATH_LABEL["weiterso"]
+YEARS = tuple(range(2026, 2056))
+
+
 @dataclass(frozen=True)
 class PathRow:
     label: str
     cost_ct_kwh: float
-    co2_mt: int
-    delta_vs_bestand: str
-    delta_vs_bestand_en: str
-    highlight: bool = False
+    co2_mt: float
 
 
-# Mirror of the headline-finding table in README.md (rolling 2026-2055,
-# neutral_default camp, system-boundary CO₂).
-HEADLINE_ROWS: tuple[PathRow, ...] = (
-    PathRow(
-        label="EE-GAS",
-        cost_ct_kwh=16.79,
-        co2_mt=2937,
-        delta_vs_bestand="spart 1.933 Mt (−40 %)",
-        delta_vs_bestand_en="saves 1,933 Mt (−40 %)",
-        highlight=True,
-    ),
-    PathRow(
-        label="WEITER-SO",
-        cost_ct_kwh=16.97,
-        co2_mt=4432,
-        delta_vs_bestand="spart 438 Mt (Status quo ohne Entscheidung)",
-        delta_vs_bestand_en="saves 438 Mt (status quo without decision)",
-    ),
-    PathRow(
-        label="EE-H2",
-        cost_ct_kwh=17.26,
-        co2_mt=2689,
-        delta_vs_bestand="spart 2.181 Mt (−45 %)",
-        delta_vs_bestand_en="saves 2,181 Mt (−45 %)",
-    ),
-    PathRow(
-        label="BESTAND",
-        cost_ct_kwh=17.33,
-        co2_mt=4870,
-        delta_vs_bestand="(Baseline — politisch verteidigter Status quo)",
-        delta_vs_bestand_en="(baseline — politically defended status-quo)",
-    ),
-    PathRow(
-        label="KKW-GAS",
-        cost_ct_kwh=17.57,
-        co2_mt=3312,
-        delta_vs_bestand="spart 1.558 Mt",
-        delta_vs_bestand_en="saves 1,558 Mt",
-    ),
-    PathRow(
-        label="KKW-H2",
-        cost_ct_kwh=17.82,
-        co2_mt=3022,
-        delta_vs_bestand="spart 1.848 Mt",
-        delta_vs_bestand_en="saves 1,848 Mt",
-    ),
-)
-
-
-def _render_headline_table(lang: str) -> None:
-    header = (
-        ["Modell", "Kosten (Rolling 30 Jahre)", "Kumuliertes CO₂ (System-Grenze)", "vs BESTAND"]
-        if lang == "de"
-        else ["Model", "Cost (Rolling 30 years)", "Cumulative CO₂ (system boundary)", "vs BESTAND"]
-    )
-    lines: list[str] = []
-    lines.append("| " + " | ".join(header) + " |")
-    lines.append("|" + "|".join("---" for _ in header) + "|")
-    cost_unit = "ct/kWh"
-    for row in HEADLINE_ROWS:
-        label = f"**{row.label}**" if row.highlight else row.label
-        cost = (
-            f"**{row.cost_ct_kwh:.2f} {cost_unit}**"
-            if row.highlight
-            else f"{row.cost_ct_kwh:.2f} {cost_unit}"
+@lru_cache(maxsize=1)
+def headline_rows() -> tuple[PathRow, ...]:
+    """Six paths under ``neutral_default``: 30-year mean cost and cumulative
+    system-boundary CO₂, cheapest path first."""
+    rows = []
+    for pid in PATH_IDS:
+        results = compute_path(pid, list(YEARS), camp="neutral_default")
+        rows.append(
+            PathRow(
+                label=PATH_LABEL[pid],
+                cost_ct_kwh=statistics.mean(r.lcoe_ct_kwh for r in results),
+                co2_mt=sum(r.co2_mt + r.co2_external_mt_per_year for r in results),
+            )
         )
-        co2 = f"**{row.co2_mt:,} Mt**" if row.highlight else f"{row.co2_mt:,} Mt"
-        if lang == "de":
-            co2 = co2.replace(",", ".")
-        delta_text = row.delta_vs_bestand if lang == "de" else row.delta_vs_bestand_en
-        delta = f"**{delta_text}**" if row.highlight else delta_text
-        lines.append(f"| {label} | {cost} | {co2} | {delta} |")
-    st.markdown("\n".join(lines))
+    return tuple(sorted(rows, key=lambda r: r.cost_ct_kwh))
+
+
+def _num(value: float, digits: int, lang: str) -> str:
+    text = f"{value:,.{digits}f}"
+    return text.translate(str.maketrans(",.", ".,")) if lang == "de" else text
+
+
+def _row(label: str) -> PathRow:
+    return next(r for r in headline_rows() if r.label == label)
+
+
+def _delta_text(row: PathRow, lang: str) -> str:
+    base = _row(BASELINE_LABEL)
+    if row.label == base.label:
+        return "(Vergleichsbasis)" if lang == "de" else "(baseline)"
+    diff = round(row.co2_mt) - round(base.co2_mt)
+    amount = f"{_num(abs(diff), 0, lang)} Mt"
+    pct = f"{abs(diff) / base.co2_mt * 100:.0f} %"
+    if diff < 0:
+        return f"{'spart' if lang == 'de' else 'saves'} {amount} (−{pct})"
+    return f"{amount} {'mehr' if lang == 'de' else 'more'} (+{pct})"
+
+
+def headline_table(lang: str) -> str:
+    """Markdown table of the headline finding."""
+    header = (
+        [
+            "Modell",
+            "Kosten (Mittel über 30 Jahre)",
+            "Kumuliertes CO₂ (System-Grenze)",
+            f"vs {BASELINE_LABEL}",
+        ]
+        if lang == "de"
+        else [
+            "Model",
+            "Cost (30-year mean)",
+            "Cumulative CO₂ (system boundary)",
+            f"vs {BASELINE_LABEL}",
+        ]
+    )
+    lines = ["| " + " | ".join(header) + " |", "|" + "|".join("---" for _ in header) + "|"]
+    for row in headline_rows():
+        cells = [
+            row.label,
+            f"{_num(row.cost_ct_kwh, 2, lang)} ct/kWh",
+            f"{_num(row.co2_mt, 0, lang)} Mt",
+            _delta_text(row, lang),
+        ]
+        lines.append("| " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+def headline_text(lang: str) -> str:
+    """Reading aid below the table, with numbers from the model."""
+    rows = headline_rows()
+    best, base = rows[0], _row(BASELINE_LABEL)
+    low = min(rows, key=lambda r: r.co2_mt)
+    gap = _num(base.cost_ct_kwh - best.cost_ct_kwh, 2, lang)
+    if lang == "de":
+        return (
+            f"**{best.label}** hat im Mittelwert die niedrigsten Kosten und "
+            f"{_delta_text(best, lang)} CO₂ gegenüber {base.label}. "
+            f"**{low.label}** hat das niedrigste CO₂. {best.label} und "
+            f"{base.label} liegen nur {gap} ct/kWh auseinander. Das ist weniger "
+            "als die Unsicherheit der Annahmen: Welcher der beiden günstiger "
+            "ist, bleibt offen. "
+            f"**{base.label}** schreibt den Status quo fort: was geschieht, "
+            "wenn keine Entscheidung getroffen wird."
+        )
+    return (
+        f"**{best.label}** has the lowest mean cost and "
+        f"{_delta_text(best, lang)} CO₂ versus {base.label}. "
+        f"**{low.label}** has the lowest CO₂. {best.label} and {base.label} "
+        f"are only {gap} ct/kWh apart. That is less than the uncertainty of "
+        "the assumptions, so which of the two is cheaper remains open. "
+        f"**{base.label}** extrapolates the "
+        "status quo: what happens if no decision is taken."
+    )
 
 
 def _render_paths_matrix(lang: str) -> None:
@@ -264,38 +289,20 @@ def render_landing_page() -> None:
     st.markdown("### " + ("Headline finding" if lang == "en" else "Kern­befund"))
     if lang == "en":
         st.markdown(
-            "Rolling 30-year LCOE under default assumptions (``neutral_default`` "
+            "Mean LCOE over 30 years under default assumptions (``neutral_default`` "
             "camp); CO₂ on the **system boundary** — power-sector emissions plus "
             "external sector-coupling emissions from heating and mobility that "
             "remain fossil in WEITER-SO/BESTAND."
         )
     else:
         st.markdown(
-            "Rolling-LCOE über 30 Jahre unter Default-Annahmen (Lager "
+            "Mittlere LCOE über 30 Jahre unter Default-Annahmen (Lager "
             "``neutral_default``); CO₂ auf der **System-Grenze** — "
             "Stromsektor-Emissionen plus externe Sektor-Kopplungs-Emissionen "
             "aus Heizung und Mobilität, die in WEITER-SO/BESTAND fossil bleiben."
         )
-    _render_headline_table(lang)
-
-    if lang == "en":
-        st.markdown(
-            "**EE-GAS is the cost optimum** and reduces cumulative CO₂ by "
-            "40 % versus BESTAND, the politically defended status-quo path. "
-            "**EE-H2** has the lowest CO₂, but the H₂ bonus over EE-GAS is "
-            "small in the bridge phase (~250 Mt, −8 %). **WEITER-SO** is a "
-            "status-quo extrapolation — what happens if no decision is taken — "
-            "not a programme."
-        )
-    else:
-        st.markdown(
-            "**EE-GAS ist das Kostenoptimum** und senkt das kumulierte CO₂ "
-            "um 40 % gegenüber BESTAND, dem politisch verteidigten Status quo. "
-            "**EE-H2** hat das niedrigste CO₂, aber der H₂-Bonus über EE-GAS "
-            "ist in der Brücken-Phase klein (~250 Mt, −8 %). **WEITER-SO** ist "
-            "eine Status-quo-Fortschreibung — was geschieht, wenn keine "
-            "Entscheidung getroffen wird — kein Programm."
-        )
+    st.markdown(headline_table(lang))
+    st.markdown(headline_text(lang))
 
     st.divider()
     _render_paths_matrix(lang)

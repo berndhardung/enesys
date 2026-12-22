@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.1] — 2026-12-22 — Overview table from the model, market surcharge recalibrated
+
+Patch release. Path costs are unchanged against 0.4.0.
+
+### Fixed
+
+- **Overview page showed 0.3.0 results.** The headline table (cost, CO₂) is
+  now computed from the path model instead of typed in, with a test; the
+  reference is WEITER-SO as in the README, and the text states that the cost
+  gap between EE-GAS and WEITER-SO lies within the uncertainty.
+- **Market surcharge 3.6 → 3.1 ct/kWh** (`MARKET_SURCHARGE_CALIBRATED`): it was
+  still calibrated to the 0.3.0 mean of WEITER-SO. Household prices drop by
+  about 0.6 ct/kWh for all paths; differences between paths are unchanged.
+- **Methodology** (`docs/methodik/methodology.md`): camp results updated to
+  the current model.
+
+### Changed
+
+- App: the menu follows the chosen language; on phones the sidebar starts
+  closed.
+
 ## [0.4.0] — 2026-12-14 — Model corrections (biomass, wind fleet, nuclear camp), data cut-off April 2026
 
 Methodological corrections. Results shift, so 0.4.0 is not a drop-in

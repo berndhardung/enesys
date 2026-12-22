@@ -18,10 +18,12 @@ prüfen, dass:
 from __future__ import annotations
 
 import json
+import statistics
 from pathlib import Path
 
 import pytest
 
+from enesys.core.path_model import compute_path
 from enesys.extensions.consumer_bridge import (
     ENDVERBRAUCHER_KOMPONENTEN,
     VERBRAUCHERGRUPPEN,
@@ -104,8 +106,9 @@ class TestMarktaufschlagKalibrierung:
     def test_weiter_so_landet_bei_bdew_brutto(self):
         """WEITER-SO mit allen Default-Slidern aus zentraler Quelle =
         BDEW-Realwert (±0,1 ct Toleranz für Rundung)."""
+        path = compute_path("weiterso", list(range(2026, 2056)), camp="neutral_default")
         result = compute_consumer_price(
-            forward_cost=16.97,  # WEITER-SO Forward Cost (30-J-Mittel Pfad-Modell, neutral_default)
+            forward_cost=statistics.mean(r.lcoe_ct_kwh for r in path),
             vertriebsmarge=ENDVERBRAUCHER_KOMPONENTEN["vertriebsmarge"]["default"],
             electricity_tax=ENDVERBRAUCHER_KOMPONENTEN["stromsteuer"]["default"],
             concession_levy=ENDVERBRAUCHER_KOMPONENTEN["konzessionsabgabe"]["default"],

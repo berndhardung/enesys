@@ -268,7 +268,7 @@ streamlit run app/streamlit_app.py
 
 Three pages reachable via the sidebar navigation:
 
-- **🏠 Overview** — the headline finding (cost and CO₂ vs BESTAND),
+- **🏠 Overview** — the headline finding (cost and CO₂ vs WEITER-SO),
   the structure of the six paths, the five camps explained.
 - **📊 Charts** — pick an **anchor camp** on the left and a **variant
   camp** on the right; the six core charts render side by side.

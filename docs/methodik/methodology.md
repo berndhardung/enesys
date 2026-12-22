@@ -72,9 +72,9 @@ and still loses on regret.
 
 **The methodological pointe.** Under the four camp-defaults the point-
 estimate winner across the full six-path set shifts substantially —
-Rolling-LCOE 2026-2055: `neutral_default` → EE-GAS (16,79 ct/kWh),
-`ee_optimistic` → EE-GAS (15,55), `atom_optimistic` → KKW-GAS (17,93),
-`bestand_optimistic` → WEITER-SO (17,46). The active four-path
+Rolling-LCOE 2026-2055: `neutral_default` → EE-GAS (17,07 ct/kWh),
+`ee_optimistic` → EE-GAS (15,28), `atom_optimistic` → KKW-GAS (19,03),
+`bestand_optimistic` → WEITER-SO (18,28). The active four-path
 competition (EE-GAS, EE-H2, KKW-GAS, KKW-H2) reorders across camps such
 that no path holds the point-estimate slot across all four. The model
 has no built-in camp preference. That is exactly why the point estimate
@@ -154,7 +154,7 @@ camp ranges) makes the distinction explicit:
 **Within parameter noise — read as a tied cluster, not a ranking:**
 
 - **Cost ordering between WEITER-SO, EE-GAS, BESTAND and EE-H2.** The
-  deterministic 6-path cost spread is 1.0 ct/kWh; the MC P5-P95 spread
+  deterministic 6-path cost spread is 1.1 ct/kWh; the MC P5-P95 spread
   inside one path is 1.7-3.6 ct/kWh. The deterministic point estimate
   for the cheapest path is unstable across reasonable parameter draws.
 
@@ -209,8 +209,7 @@ from enesys import nuclear_start_year_regret_analysis, kkw_regret_crossover_year
 
 points = nuclear_start_year_regret_analysis(range(2028, 2056, 4))
 for p in points:
-    print(p.nuclear_start_year, p.minimax_winner.value,
-          p.max_regret_per_policy)
+    print(p.nuclear_start_year, p.minimax_winner.value, p.max_regret_per_policy)
 
 crossover = kkw_regret_crossover_year((2020, 2055))
 print("First start year where KKW-policy becomes regret-optimal:", crossover)
@@ -297,9 +296,9 @@ Reproduce:
 
 ```python
 from enesys import compute_path
+
 native = compute_path("ee_gas", [2045], camp="neutral_default")[0]
-ariadne = compute_path("ee_gas", [2045], camp="neutral_default",
-                       param_set="ariadne_pypsa")[0]
+ariadne = compute_path("ee_gas", [2045], camp="neutral_default", param_set="ariadne_pypsa")[0]
 print(f"native   {native.lcoe_ct_kwh:.2f} ct/kWh")
 print(f"ariadne  {ariadne.lcoe_ct_kwh:.2f} ct/kWh")
 print(f"Δ        {ariadne.lcoe_ct_kwh - native.lcoe_ct_kwh:+.2f} ct/kWh")

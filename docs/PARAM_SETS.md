@@ -35,6 +35,7 @@ ariadne = rolling_all_paths(year=2026, param_set="ariadne_pypsa")
 
 # Available sets:
 from enesys import PARAM_SETS
+
 print(list(PARAM_SETS))
 ```
 
@@ -170,10 +171,8 @@ KKW paths not cheaper than EE paths of the same variant) survive.
 {
     # time-constant:
     "kkw_neubau_epr.capex_eur_kw": 10805.70,
-
     # knot points (≥ 1, arbitrary years):
     "pv.capex_eur_kw": {2030: 482.48, 2040: 403.38, 2050: 367.87},
-
     # only 2 knot points — interpolation between them, constant outside:
     "steinkohle.preis_eur_mwh": {2030: 7.82, 2050: 6.72},
 }
